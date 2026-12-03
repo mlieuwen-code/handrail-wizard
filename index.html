@@ -213,7 +213,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-382dfc";
+const APP_VERSION="2026.12.03-5b9008";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -371,19 +371,30 @@ const ALLCODES=["g","bn","tn","rt","lt","WR","BP","CP","O"];
 function allowedNext(from){if(isEnd(from))return["g","rt","lt"];if(from==="g")return["bn"];if(from==="bn")return["tn"];if(from==="tn"||isTurn(from))return["rt","lt","g","WR","BP","CP","O"];return[]}
 function codeOpts(from){return allowedNext(from).map(c=>({v:c,label:pl(c),sub:c+(isEnd(c)?" · ends the rail":"")}))}
 /* after a code changes, drop anything that no longer follows the rules */
+/* how many legs a code change would throw away (they no longer follow the rules) */
+function lostIfChanged(F,i,v){const c={start:F.start,rows:F.rows.map(x=>({to:x.to}))};if(i<0)c.start=v;else{c.rows[i].to=v;if(isEnd(v))c.rows.length=i+1}trimFree(c);return F.rows.length-c.rows.length}
+function confirmBreak(info,go){if($("brksheet"))return;const close=()=>sh.remove();
+  const sh=el("div",{id:"brksheet",class:"gsheet",onclick:e=>{if(e.target===sh)close()}},el("div",{class:"gpanel",role:"alertdialog","aria-label":"Changing this code breaks the rail"},
+    el("h2",{text:"⚠ This will break the rail"}),
+    el("p",{style:"margin:8px 0 4px",text:"Changing "+info.from+" to "+info.to+" means "+(info.lost===1?"the next leg no longer fits":"the next "+info.lost+" legs no longer fit")+"."}),
+    el("p",{class:"muted",style:"margin:0 0 14px",text:(info.lost===1?"That leg and its measurement":"Those legs and their measurements")+" will be removed, and you'll measure from here again."}),
+    el("div",{style:"display:flex;flex-direction:column;gap:8px"},
+      el("button",{type:"button",class:"btn",style:"background:var(--bad);border-color:var(--bad);color:#fff",text:"Change it and remove "+info.lost+" leg"+(info.lost===1?"":"s"),onclick:()=>{close();go()}}),
+      el("button",{type:"button",class:"btn pri",text:"Keep it as it is",onclick:close}))));
+  document.body.append(sh)}
 function trimFree(F){let f=F.start;for(let i=0;i<F.rows.length;i++){const t=F.rows[i].to;if(!allowedNext(f).includes(t)||(i<F.rows.length-1&&isEnd(t))){F.rows.length=i;break}f=t}}
 function freeFromRows(rows){return{start:rows.length?rows[0].from:null,rows:rows.map(x=>{const o={to:x.to};KEEP.forEach(k=>{if(x[k]!=null)o[k]=x[k]});return o})}}
 function freeSteps(r){
   if(!r.free){derive(r);r.free=freeFromRows(r.rows)}   // old Outside rails measured the guided way start from their chain
   const F=r.free,s=[];
-  s.push({id:"fs",sec:"Bottom",type:"choice",q:"What's at the bottom end?",opts:ENDOPT,cols:2,get:()=>F.start,set:v=>{F.start=v;trimFree(F)},done:()=>!!F.start,sum:()=>F.start?pl(F.start):"—",lab:"Bottom end"});
+  s.push({id:"fs",sec:"Bottom",type:"choice",q:"What's at the bottom end?",opts:ENDOPT,cols:2,get:()=>F.start,confirm:v=>{const n=lostIfChanged(F,-1,v);return n?{from:pl(F.start),to:pl(v),lost:n}:null},set:v=>{F.start=v;trimFree(F)},done:()=>!!F.start,sum:()=>F.start?pl(F.start):"—",lab:"Bottom end"});
   if(!F.start)return s;
   let from=F.start;
   for(let i=0;i<=F.rows.length;i++){
     if(i>0&&isEnd(from))break;
     const row=F.rows[i],a=from,sec="Leg "+(i+1);
     s.push({id:"fc:"+i,sec,type:"choice",q:"From "+(NAME[a]||a)+", where does the rail go next?",help:allowedNext(a).length===1?"Only one thing can come next here.":"Only what can come next is shown. Wall return, bent post, coped post or open end finishes the rail.",opts:codeOpts(a),cols:3,
-      get:()=>row?row.to:null,set:v=>{if(!row)F.rows.push({to:v});else row.to=v;if(isEnd(v))F.rows.length=i+1;trimFree(F)},done:()=>!!row,sum:()=>row?pl(row.to):"—",lab:"Leg "+(i+1)+": after "+(NAME[a]||a)});
+      confirm:v=>{if(!row)return null;const n=lostIfChanged(F,i,v);return n?{from:pl(row.to),to:pl(v),lost:n}:null},get:()=>row?row.to:null,set:v=>{if(!row)F.rows.push({to:v});else row.to=v;if(isEnd(v))F.rows.length=i+1;trimFree(F)},done:()=>!!row,sum:()=>row?pl(row.to):"—",lab:"Leg "+(i+1)+": after "+(NAME[a]||a)});
     if(!row)break;
     const z=row.to,L=row;
     if(a==="bn"&&z==="tn"){
@@ -638,7 +649,7 @@ function wizard(A,r){
   if(st.type==="choice"){
     if(view.sub==="so"){body.append(keypad(r.standoff,v=>{r.standoff=v;r._so=v;save(r);upd()},{}));}
     else{const g=el("div",{class:"opts"+(st.cols?" g"+st.cols:"")}),cur=st.get();
-      st.opts.forEach(o=>g.append(el("button",{type:"button",class:"opt","aria-pressed":String(cur===o.v),onclick:()=>{st.set(o.v);save(r);if(st.noAdvance&&st.noAdvance(o.v)){render();return}goNext()}},el("b",{text:o.label}),o.sub?el("small",{text:o.sub}):null)));
+      st.opts.forEach(o=>g.append(el("button",{type:"button",class:"opt","aria-pressed":String(cur===o.v),onclick:()=>{const go=()=>{st.set(o.v);save(r);if(st.noAdvance&&st.noAdvance(o.v)){render();return}goNext()};const w=st.confirm&&o.v!==cur&&st.confirm(o.v);if(w)confirmBreak(w,go);else go()}},el("b",{text:o.label}),o.sub?el("small",{text:o.sub}):null)));
       body.append(g);
       if(st.id==="standoff"&&r.standoff!==2.125&&r.standoff!=null)body.append(el("p",{class:"muted",text:"Now: "+frq(r.standoff)}));}
   }
