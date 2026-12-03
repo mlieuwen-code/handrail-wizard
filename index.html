@@ -123,6 +123,7 @@ html[data-theme=sun] .kp button,html[data-theme=sun] .fr button{border:2px solid
 html[data-theme=sun] body{font-size:17px}
 html[data-theme=sun] .q{font-weight:900}
 .top .home{background:var(--pri-bg);border-color:var(--pri);color:var(--pri-ink)}
+.code .codesm{font-weight:600;opacity:.65;margin-left:8px;font-size:12px}
 .st{font-size:12px;color:var(--muted)}.st.err{color:var(--bad)}
 .gl{font-size:15px;color:var(--muted);margin:8px 0 0}
 .gl h4{font:700 12px var(--f);text-transform:uppercase;letter-spacing:.08em;color:var(--ink);margin:14px 0 6px}
@@ -139,7 +140,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <body><div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-0ce0c4";
+const APP_VERSION="2026.12.03-3df910";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -148,8 +149,11 @@ const nLegs=t=>t===0?1:t===90?2:3;
 const defDir=r=>r.hand==="LHU"?"lt":"rt";
 function fr(v){if(v==null)return"";const neg=v<0;v=Math.abs(v);let w=Math.floor(v+1e-9),n=Math.round((v-w)*16);if(n===16){w++;n=0}let d=16;while(n&&n%2===0){n/=2;d/=2}return(neg?"−":"")+(n?(w?w+" ":"")+n+"/"+d:w)}
 const frq=v=>v==null?"—":fr(v)+'"';
-const NAME={g:"the g (ground under the nose)",bn:"the bottom nose (bn)",tn:"the top nose (tn)",rt:"the turn",lt:"the turn",WR:"the wall (WR)",BP:"the bent post (BP)",CP:"the coped post (CP)",O:"the open end (O)"};
-const ENDOPT=[{v:"WR",label:"WR",sub:"Wall return"},{v:"BP",label:"BP",sub:"Bent post"},{v:"CP",label:"CP",sub:"Coped post"},{v:"O",label:"O",sub:"Open end"}];
+const NAME={g:"the ground under the nose",bn:"the bottom nose",tn:"the top nose",rt:"the turn",lt:"the turn",WR:"the wall",BP:"the bent post",CP:"the coped post",O:"the open end"};
+const PLAIN={g:"Ground under nose",bn:"Bottom nose",tn:"Top nose",rt:"Right turn",lt:"Left turn",WR:"Wall return",BP:"Bent post",CP:"Coped post",O:"Open end",end:"End"};
+const pl=c=>PLAIN[c]||c;
+const plPath=t=>String(t).split(" → ").map(pl).join(" → ");      // "bn → tn" → "Bottom nose → Top nose"
+const ENDOPT=[{v:"WR",label:"Wall return",sub:"WR"},{v:"BP",label:"Bent post",sub:"BP"},{v:"CP",label:"Coped post",sub:"CP"},{v:"O",label:"Open end",sub:"O"}];
 const TURNOPT=[{v:0,label:"Straight",sub:"No turn (0)"},{v:90,label:"One turn",sub:"90"},{v:180,label:"U-turn",sub:"180 (two turns)"}];
 
 /* ================= model =================
@@ -284,35 +288,35 @@ addEventListener("keydown",e=>{if(e.key==="Enter"&&view.mode==="wiz"&&!(e.target
 
 /* ================= steps =================
  Each step: {id, sec, q, help, code, type, ...}. Built fresh from the rail every time so going back and changing a choice reshapes what follows. */
-function legHelp(a,z){return isTurn(a)&&isTurn(z)?"Turn to turn. On a switchback this is usually the wall thickness.":isTurn(a)&&z==="g"?"From the wall to the bottom tread, under the nose (g).":a==="tn"&&isTurn(z)?"From the top nose (tn) to the wall.":a==="g"&&z==="bn"?"Height of the bottom tread: ground under the nose (g) up to the bottom nose (bn).":"From "+NAME[a]+" to "+NAME[z]+"."}
+function legHelp(a,z){return isTurn(a)&&isTurn(z)?"Turn to turn. On a switchback this is usually the wall thickness.":isTurn(a)&&z==="g"?"From the wall to the bottom tread, under the nose.":a==="tn"&&isTurn(z)?"From the top nose to the wall.":a==="g"&&z==="bn"?"Height of the bottom tread: from the ground under the nose up to the bottom nose.":"From "+NAME[a]+" to "+NAME[z]+"."}
 /* ---------- Outside/Freehand: the crew picks every code themselves ---------- */
 const CODEOPT={g:"Ground under the nose",bn:"Bottom nose",tn:"Top nose",rt:"Turn right",lt:"Turn left",WR:"Wall return · ends",BP:"Bent post · ends",CP:"Coped post · ends",O:"Open end · ends"};
 const ALLCODES=["g","bn","tn","rt","lt","WR","BP","CP","O"];
 function codeOpts(from){const pref={g:["bn"],bn:["tn"],tn:["rt","lt","g"],rt:["rt","lt","g","tn"],lt:["lt","rt","g","tn"]}[from]||["g","rt","lt"];
-  const order=pref.concat(ALLCODES.filter(c=>!pref.includes(c)));return order.map(c=>({v:c,label:c,sub:CODEOPT[c]}))}
+  const order=pref.concat(ALLCODES.filter(c=>!pref.includes(c)));return order.map(c=>({v:c,label:pl(c),sub:c+(isEnd(c)?" · ends the rail":"")}))}
 function freeFromRows(rows){return{start:rows.length?rows[0].from:null,rows:rows.map(x=>{const o={to:x.to};KEEP.forEach(k=>{if(x[k]!=null)o[k]=x[k]});return o})}}
 function freeSteps(r){
   if(!r.free){derive(r);r.free=freeFromRows(r.rows)}   // old Outside rails measured the guided way start from their chain
   const F=r.free,s=[];
-  s.push({id:"fs",sec:"Bottom",type:"choice",q:"What's at the bottom end?",opts:ENDOPT,cols:2,get:()=>F.start,set:v=>F.start=v,done:()=>!!F.start,sum:()=>F.start||"—",lab:"Bottom end"});
+  s.push({id:"fs",sec:"Bottom",type:"choice",q:"What's at the bottom end?",opts:ENDOPT,cols:2,get:()=>F.start,set:v=>F.start=v,done:()=>!!F.start,sum:()=>F.start?pl(F.start):"—",lab:"Bottom end"});
   if(!F.start)return s;
   let from=F.start;
   for(let i=0;i<=F.rows.length;i++){
     if(i>0&&isEnd(from))break;
     const row=F.rows[i],a=from,sec="Leg "+(i+1);
-    s.push({id:"fc:"+i,sec,type:"choice",q:"From "+a+", where does the rail go next?",help:"Any code is allowed. Picking WR, BP, CP or O ends the rail there.",opts:codeOpts(a),cols:3,
-      get:()=>row?row.to:null,set:v=>{if(!row)F.rows.push({to:v});else row.to=v;if(isEnd(v))F.rows.length=i+1},done:()=>!!row,sum:()=>row?a+" → "+row.to:"—",lab:"Leg "+(i+1)+" code"});
+    s.push({id:"fc:"+i,sec,type:"choice",q:"From "+(NAME[a]||a)+", where does the rail go next?",help:"Pick what comes next. Wall return, bent post, coped post or open end finishes the rail.",opts:codeOpts(a),cols:3,
+      get:()=>row?row.to:null,set:v=>{if(!row)F.rows.push({to:v});else row.to=v;if(isEnd(v))F.rows.length=i+1},done:()=>!!row,sum:()=>row?pl(row.to):"—",lab:"Leg "+(i+1)+": after "+(NAME[a]||a)});
     if(!row)break;
     const z=row.to,L=row;
     if(a==="bn"&&z==="tn"){
-      s.push({id:"fn:"+i,sec,type:"num",code:"bn → tn",q:"n-n",help:"Along the noses, bottom nose to top nose.",ref:L,get:()=>L.len,set:v=>{if(v==null)delete L.len;else L.len=v},done:()=>L.len!=null,sum:()=>frq(L.len),lab:"Leg "+(i+1)+" n-n"});
+      s.push({id:"fn:"+i,sec,type:"num",code:"bn → tn",q:"n-n",help:"Along the noses, bottom nose to top nose.",ref:L,get:()=>L.len,set:v=>{if(v==null)delete L.len;else L.len=v},done:()=>L.len!=null,sum:()=>frq(L.len),lab:"Leg "+(i+1)+": n-n (along the noses)"});
       s.push({id:"fr:"+i,sec,type:"num",code:"bn → tn",q:"Rise",help:"Straight up, bottom nose to top nose.",ref:L,get:()=>L.rise,set:v=>{if(v==null)delete L.rise;else L.rise=v},done:()=>L.rise!=null,
-        warn:()=>L.rise!=null&&L.len!=null&&!(L.rise>0&&L.rise<L.len)?"Rise must be less than the n-n ("+frq(L.len)+"). Check both.":null,sum:()=>frq(L.rise),lab:"Leg "+(i+1)+" rise"});
+        warn:()=>L.rise!=null&&L.len!=null&&!(L.rise>0&&L.rise<L.len)?"Rise must be less than the n-n ("+frq(L.len)+"). Check both.":null,sum:()=>frq(L.rise),lab:"Leg "+(i+1)+": rise"});
     } else {
       const wr=a==="WR"||z==="WR";
       s.push({id:"fd:"+i,sec,type:"num",code:a+" → "+z,ref:L,q:isTurn(a)&&isTurn(z)?"Distance between the turns":a==="g"&&z==="bn"?"Bottom tread height":"Distance",help:legHelp(a,z),
         get:()=>L.len,set:v=>{if(v==null)delete L.len;else L.len=v},signed:true,skip:wr?"No obstruction (blank)":null,
-        turn:isTurn(z)?L:null,fixedDir:true,wr:wr?L:null,done:()=>L.len!=null||wr,sum:()=>frq(L.len)+(isTurn(z)&&L.angle!=null?" · "+L.angle+"°":""),lab:a+" → "+z});
+        turn:isTurn(z)?L:null,fixedDir:true,wr:wr?L:null,done:()=>L.len!=null||wr,sum:()=>frq(L.len)+(isTurn(z)&&L.angle!=null?" · "+L.angle+"°":""),lab:"Leg "+(i+1)+": "+plPath(a+" → "+z)});
     }
     if(i===0&&(a==="BP"||a==="CP"))s.push(postStep("fp0","Bottom",L,a,"Bottom post."));
     if(z==="BP"||z==="CP")s.push(postStep("fpe:"+i,sec,L,z,"Top post."));
@@ -331,10 +335,10 @@ function legSteps(r,b,from,to,tag,sec,P){
       turn:isTurn(z)?L:null,wr:(a==="WR"||z==="WR")?L:null,
       done:()=>L.len!=null||(a==="WR"||z==="WR"),
       endHere:P?()=>{const w=r.w;P.after="end";w.end.turn=[0,90,180][k];w.end.legs=b.legs.slice(0,k+1).map(x=>Object.assign({},x));w.end.code=null;save(r);jump("endCode",true)}:null,
-      sum:()=>frq(L.len)+(isTurn(z)?" · then "+(L.dir||D)+(L.angle!=null?" "+L.angle+"°":""):"")});
+      sum:()=>frq(L.len)+(isTurn(z)?" · then "+pl(L.dir||D).toLowerCase()+(L.angle!=null?" "+L.angle+"°":""):"")});
   });return out;
 }
-function postStep(id,sec,obj,code,where){return{id,sec,type:"post",obj,q:"How is the "+code+" mounted?",help:where,done:()=>(obj.mount||"top")==="top"||obj.standoff!=null,
+function postStep(id,sec,obj,code,where){return{id,sec,type:"post",obj,q:"How is the "+(PLAIN[code]?pl(code).toLowerCase():code)+" mounted?",help:where,done:()=>(obj.mount||"top")==="top"||obj.standoff!=null,
   sum:()=>{const m=obj.mount||"top";return m==="top"?"Top":m+(obj.standoff!=null?" · "+frq(obj.standoff):"")+(obj.flange?" · "+obj.flange:"")}}}
 function steps(r){
   normalize(r);const w=r.w,s=[];
@@ -345,15 +349,15 @@ function steps(r){
   s.push({id:"standoff",sec:"Rail",type:"choice",q:"Standoff, wall to pipe face",help:"Standard is 2 1/8\".",opts:[{v:2.125,label:'2 1/8"',sub:"Standard"},{v:"other",label:"Other"}],cols:2,
     get:()=>r.standoff===2.125?2.125:"other",set:v=>{if(v===2.125)r.standoff=2.125;else{r.standoff=r._so!=null?r._so:null;view.sub="so"}},noAdvance:v=>v==="other",done:()=>r.standoff!=null,sum:()=>frq(r.standoff)});
   if(r.kind==="outside")return s.concat(freeSteps(r),rev());
-  s.push({id:"startEnd",sec:"Bottom",type:"choice",q:"What's at the bottom end?",opts:ENDOPT,cols:2,get:()=>w.start.end,set:v=>w.start.end=v,done:()=>!!w.start.end,sum:()=>w.start.end||"—"});
+  s.push({id:"startEnd",sec:"Bottom",type:"choice",q:"What's at the bottom end?",opts:ENDOPT,cols:2,get:()=>w.start.end,set:v=>w.start.end=v,done:()=>!!w.start.end,sum:()=>w.start.end?pl(w.start.end):"—"});
   if(!w.start.end)return s.concat(rev());
-  s.push({id:"startTurn",sec:"Bottom",type:"choice",q:"From the "+w.start.end+" to the foot of the stair, does the rail turn?",opts:TURNOPT,get:()=>w.start.turn,set:v=>w.start.turn=v,done:()=>w.start.turn!=null,sum:()=>w.start.turn==null?"—":TURNOPT.find(o=>o.v===w.start.turn).label});
+  s.push({id:"startTurn",sec:"Bottom",type:"choice",q:"From "+NAME[w.start.end]+" to the foot of the stair, does the rail turn?",opts:TURNOPT,get:()=>w.start.turn,set:v=>w.start.turn=v,done:()=>w.start.turn!=null,sum:()=>w.start.turn==null?"—":TURNOPT.find(o=>o.v===w.start.turn).label});
   if(w.start.turn==null)return s.concat(rev());
   normalize(r);
   s.push(...legSteps(r,w.start,w.start.end,"g","s","Bottom"));
   if(w.start.end==="BP"||w.start.end==="CP")s.push(postStep("post:s","Bottom",w.start.legs[0],w.start.end,"Bottom post."));
   w.pipes.forEach((P,p)=>{const F="Flight "+(p+1);
-    s.push({id:"riser:"+p,sec:F,type:"num",code:"g → bn",q:"Bottom tread height",help:"Height of the bottom tread: ground under the nose (g) up to the bottom nose (bn).",ref:{pipe:p,f:"riser"},get:()=>P.riser,set:v=>P.riser=v,done:()=>P.riser!=null,sum:()=>frq(P.riser)});
+    s.push({id:"riser:"+p,sec:F,type:"num",code:"g → bn",q:"Bottom tread height",help:"Height of the bottom tread: from the ground under the nose up to the bottom nose.",ref:{pipe:p,f:"riser"},get:()=>P.riser,set:v=>P.riser=v,done:()=>P.riser!=null,sum:()=>frq(P.riser)});
     s.push({id:"nn:"+p,sec:F,type:"num",code:"bn → tn",q:"n-n",help:"Along the noses, bottom nose to top nose.",ref:{pipe:p,f:"nn"},get:()=>P.nn,set:v=>P.nn=v,done:()=>P.nn!=null,sum:()=>frq(P.nn)});
     s.push({id:"rise:"+p,sec:F,type:"num",code:"bn → tn",q:"Rise",help:"Straight up, bottom nose to top nose.",ref:{pipe:p,f:"nn"},get:()=>P.rise,set:v=>P.rise=v,done:()=>P.rise!=null,
       warn:()=>P.rise!=null&&P.nn!=null&&!(P.rise>0&&P.rise<P.nn)?"Rise must be less than the n-n ("+frq(P.nn)+"). Check both.":null,sum:()=>frq(P.rise)});
@@ -366,7 +370,7 @@ function steps(r){
   if(last&&last.after==="end"){
     s.push({id:"endTurn",sec:"Top",type:"choice",q:"From the top nose to the end, does the rail turn?",opts:TURNOPT,get:()=>w.end.turn,set:v=>w.end.turn=v,done:()=>w.end.turn!=null,sum:()=>w.end.turn==null?"—":TURNOPT.find(o=>o.v===w.end.turn).label});
     if(w.end.turn!=null){
-      s.push({id:"endCode",sec:"Top",type:"choice",q:"What's at the top end?",opts:ENDOPT,cols:2,get:()=>w.end.code,set:v=>w.end.code=v,done:()=>!!w.end.code,sum:()=>w.end.code||"—"});
+      s.push({id:"endCode",sec:"Top",type:"choice",q:"What's at the top end?",opts:ENDOPT,cols:2,get:()=>w.end.code,set:v=>w.end.code=v,done:()=>!!w.end.code,sum:()=>w.end.code?pl(w.end.code):"—"});
       if(w.end.code){normalize(r);s.push(...legSteps(r,w.end,"tn",w.end.code,"e","Top"));
         if(w.end.code==="BP"||w.end.code==="CP")s.push(postStep("post:e","Top",w.end.legs[w.end.legs.length-1],w.end.code,"Top post."))}
     }
@@ -415,7 +419,7 @@ function home(A){
   if(!jobs.length)A.append(el("div",{class:"card"},el("p",{class:"muted",style:"margin:0",text:"No rails yet. Tap New rail and answer the questions as you walk up the stair. Swipe a rail left to delete it."})));
   jobs.forEach(j=>{const c=el("section",{class:"card"},el("div",{class:"row",style:"justify-content:space-between"},el("h2",{text:j}),j==="(no job)"?null:sendBtn(j,"btn sm","Send to office")));
     by[j].sort((a,b)=>(a.name||"").localeCompare(b.name||"")).forEach(r=>{normalize(r);const iss=check(r),fl=flights(r).length;
-      const rb=el("button",{type:"button",class:"rl"},el("b",{text:(r.name||"(no stair)")+" · "+(r.both?"LH + RH":(r.hand||"?"))+(r.kind==="inout"?" · in + out":r.kind==="outside"?" · outside/freehand":"")}),el("span",{class:"chip "+(iss.length?"no":"ok"),text:iss.length?iss.length+" to fix":"ready"}),el("small",{text:fl+" flight"+(fl===1?"":"s")}));
+      const rb=el("button",{type:"button",class:"rl"},el("b",{text:(r.name||"(no stair)")+" · "+(r.both?"LH + RH":r.hand==="LHU"?"LH up":r.hand==="RHU"?"RH up":"?")+(r.kind==="inout"?" · in + out":r.kind==="outside"?" · outside/freehand":"")}),el("span",{class:"chip "+(iss.length?"no":"ok"),text:iss.length?iss.length+" to fix":"ready"}),el("small",{text:fl+" flight"+(fl===1?"":"s")}));
       c.append(swipe(rb,()=>openRail(r),()=>delWithUndo(r)))});
     A.append(c)});
   A.append(el("details",{class:"card"},el("summary",{text:"What the codes mean"}),glossary()));
@@ -496,7 +500,7 @@ function wizard(A,r){
   derive(r);
   let hl=null;if(st.ref){hl=REFS.findIndex(x=>x===st.ref||(x&&st.ref&&x.pipe!=null&&x.pipe===st.ref.pipe&&x.f===st.ref.f))}
   if(r.rows.length&&st.sec!=="Rail"){const p=plan(r,hl>=0?hl:null);if(p)A.append(p)}
-  if(st.code)head.append(el("div",{class:"code",text:st.code}));
+  if(st.code)head.append(el("div",{class:"code"},plPath(st.code),st.code.includes(" → ")?el("small",{class:"codesm",text:st.code}):null));
   head.append(el("h2",{class:"q",text:st.q}));if(st.help)head.append(el("p",{class:"help",text:st.help}));
   A.append(head);
   const body=el("div",{style:"display:flex;flex-direction:column;gap:12px"});A.append(body);
@@ -556,7 +560,7 @@ function reviewView(A,r,S,head){
   if(firstMiss>=0)A.append(el("button",{type:"button",class:"btn",text:"Go to the first blank ›",onclick:()=>{view.i=firstMiss;view.ret=false;render();scrollTo(0,0)}}));
   const list=el("div",{class:"card rv"},el("div",{class:"muted",text:"Tap anything to change it."}));let sec=null;
   S.forEach(s=>{if(s.type==="review")return;if(s.sec!==sec){sec=s.sec;list.append(el("h3",{text:sec}))}
-    const lab=s.lab||(s.code&&s.type==="num"?s.code+" "+(s.q.startsWith("Distance")?"":s.q):s.id==="job"?"Job":s.id==="name"?"Stair":s.id==="hand"?"Hand up":s.id==="kind"?"Rails":s.id==="standoff"?"Standoff":s.q);
+    const lab=s.lab||(s.code&&s.type==="num"?plPath(s.code)+(s.q.startsWith("Distance")?"":" · "+s.q):s.id==="job"?"Job":s.id==="name"?"Stair":s.id==="hand"?"Hand up":s.id==="kind"?"Rails":s.id==="standoff"?"Standoff":s.q);
     list.append(el("button",{type:"button",class:s.done()?"":"miss",onclick:()=>jump(s.id)},el("span",{text:lab}),el("span",{text:s.sum?s.sum():String(s.get()??"—")})))});
   A.append(list);
   A.append(el("div",{class:"next"},codesBtn(),((r.job||"").trim()?sendBtn(r.job.trim(),"btn","Send "+r.job.trim()+" to office"):el("button",{type:"button",class:"btn pri",text:"Send to office",disabled:true}))));
