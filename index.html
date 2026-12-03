@@ -133,9 +133,9 @@ html[data-theme=sun] .q{font-weight:900}
 .hhead h1{font-size:25px;white-space:nowrap}
 .hhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px}
 .icbtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:22px;box-shadow:var(--sh);color:var(--ink)}
-.btn.newrail{display:flex;align-items:center;gap:14px;text-align:left;padding:14px 18px;min-height:72px;border-radius:18px}
-.newrail .plus{font:300 38px/1 var(--f);width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(255,255,255,.16)}
-.newrail b{display:block;font-size:19px}.newrail small{display:block;font-weight:500;font-size:13px;opacity:.85}
+.btn.newrail{display:flex;align-items:center;gap:18px;text-align:left;padding:22px 22px;min-height:112px;border-radius:22px;width:100%}
+.newrail .plus{font:300 54px/1 var(--f);width:68px;height:68px;flex:0 0 68px;display:flex;align-items:center;justify-content:center;border-radius:18px;background:rgba(255,255,255,.18)}
+.newrail b{display:block;font-size:26px;letter-spacing:-.01em}.newrail small{display:block;font-weight:500;font-size:15px;opacity:.88;margin-top:2px}
 .sech{display:flex;justify-content:space-between;align-items:baseline;margin:6px 2px -4px;font:700 12px var(--f);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
 .sech .st{text-transform:none;letter-spacing:0;font-weight:500}
 .card.job{gap:8px}
@@ -222,7 +222,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-49da6a";
+const APP_VERSION="2026.12.03-b7ed97";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
