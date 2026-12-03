@@ -136,6 +136,8 @@ html[data-theme=sun] .q{font-weight:900}
 .jobh .chev{font:600 26px/1 var(--f);color:var(--muted);transition:transform .15s;width:16px;flex:0 0 16px;margin-right:2px}
 .job.open .jobh .chev{transform:rotate(90deg)}
 .card.job:not(.open){padding:12px 14px}
+.railrow{display:flex;gap:8px;align-items:stretch}.railrow .sw{flex:1;min-width:0}
+.btn.stairsend{flex:0 0 auto;min-width:74px;border-radius:14px;padding:6px 10px}
 .hhead h1{font-size:25px;white-space:nowrap}
 .hhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px}
 .icbtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:22px;box-shadow:var(--sh);color:var(--ink)}
@@ -228,7 +230,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-27d8a5";
+const APP_VERSION="2026.12.03-3c5597";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -550,11 +552,11 @@ function home(A){
       const hand=r.both?"LH + RH":r.hand==="LHU"?"LH up":r.hand==="RHU"?"RH up":"";
       const rb=el("button",{type:"button",class:"rl"},el("b",{text:r.name||"(no stair)"}),el("span",{class:"chip "+(iss.length?"no":"ok"),text:iss.length?iss.length+" to fix":"✓ Ready"}),
         el("small",{text:[hand,kind,fl?fl+" flight"+(fl===1?"":"s"):""].filter(Boolean).join(" · ")||"Not started"}));
-      return swipe(rb,()=>openRail(r),()=>delWithUndo(r))});
+      return el("div",{class:"railrow"},swipe(rb,()=>openRail(r),()=>delWithUndo(r)),j==="(no job)"?null:stairBtn(r,"btn sm stairsend","Send"))});
     const open=isOpen(j);
     const c=el("section",{class:"card job"+(open?" open":"")},
       el("div",{class:"jobh",role:"button",tabindex:"0","aria-expanded":String(open),onclick:e=>{if(e.target.closest(".jobh .btn"))return;toggleOpen(j);render()}},el("span",{class:"chev",text:"›"}),el("div",{style:"flex:1;min-width:0"},el("h2",{text:j}),el("small",{class:"muted",text:tab==="sent"?"Sent "+sentWhen(j)+" · "+list.length+" rail"+(list.length===1?"":"s"):tab==="outbox"?"Waiting for signal · sends on its own":list.length+" rail"+(list.length===1?"":"s")+" · "+ready+" ready"})),
-        j==="(no job)"?null:sendBtn(j,"btn sm","Send to office")),open?rows:null);
+        j==="(no job)"?null:sendBtn(j,"btn sm","Send all")),open?rows:null);
     A.append(c)});
   if(jobs.length&&tab==="jobs")A.append(el("p",{class:"hint",text:"Swipe a rail left to delete it."}));
   A.append(el("div",{class:"foot"},el("span",{text:"v"+APP_VERSION}),!allJobs.length?el("span",{class:"st",id:"st",text:status}):null));
@@ -731,7 +733,7 @@ function reviewView(A,r,S,head){
     const lab=s.lab||(s.code&&s.type==="num"?plPath(s.code)+(s.q.startsWith("Distance")?"":" · "+s.q):s.id==="job"?"Job":s.id==="name"?"Stair":s.id==="hand"?"Hand up":s.id==="kind"?"Rails":s.id==="standoff"?"Standoff":s.q);
     list.append(el("button",{type:"button",class:s.done()?"":"miss",onclick:()=>jump(s.id)},el("span",{text:lab}),el("span",{text:s.sum?s.sum():String(s.get()??"—")})))});
   A.append(list);
-  A.append(el("div",{class:"next"},codesBtn(),((r.job||"").trim()?sendBtn(r.job.trim(),"btn","Send "+r.job.trim()+" to office"):el("button",{type:"button",class:"btn pri",text:"Send to office",disabled:true}))));
+  A.append(el("div",{class:"next"},codesBtn(),((r.job||"").trim()?el("div",{style:"display:flex;flex-direction:column;gap:8px;flex:1"},stairBtn(r,"btn","Send this stair"),sendBtn(r.job.trim(),"btn","Send all of "+r.job.trim())):el("button",{type:"button",class:"btn pri",text:"Send to office",disabled:true}))));
   A.append(el("div",{class:"row"},el("span",{class:"st",id:"st",text:status}),el("button",{type:"button",class:"btn sm ghost",text:"Share file",onclick:()=>shareJob(r.job.trim())}),el("button",{type:"button",class:"btn sm ghost",text:"Copy JSON",onclick:()=>copyJob(r.job.trim())})));
   const del=el("div",{class:"row"});const sd=()=>{del.innerHTML="";del.append(el("button",{type:"button",class:"btn sm ghost",text:"Delete this rail",onclick:()=>{del.innerHTML="";del.append(el("span",{class:"muted",text:"Delete it?"}),el("button",{type:"button",class:"btn sm",text:"Delete",onclick:async()=>{await removeRail(r.id);view.mode="home";render()}}),el("button",{type:"button",class:"btn sm",text:"Keep",onclick:sd}))}}))};sd();A.append(del);
 }
@@ -805,25 +807,36 @@ const cleanName=t=>String(t||"").replace(/[\\/:*?"<>|#%{}~&]+/g," ").replace(/\s
 /* one file per stair, named "Job (Stair).json"; two stairs with the same name in a job get "(Stair 2)" */
 function jobFiles(job){const rs=Object.values(rails).filter(r=>r&&(r.job||"").trim()===job).sort((a,b)=>(a.createdAt||"").localeCompare(b.createdAt||"")),seen={};
   return rs.map(r=>{derive(r);let st=cleanName(r.name)||"No stair";const k=st.toLowerCase();seen[k]=(seen[k]||0)+1;if(seen[k]>1)st+=" "+seen[k];
-    return{name:cleanName(job)+" ("+st+").json",json:JSON.stringify({format:"handrail-capture",version:3,rails:toV3(r)},null,1)}})}
+    return{id:r.id,name:cleanName(job)+" ("+st+").json",json:JSON.stringify({format:"handrail-capture",version:3,rails:toV3(r)},null,1)}})}
+/* the whole job in one file, named after the job: "Astoria.json" */
+function jobFile(job){return{name:cleanName(job)+".json",json:JSON.stringify(payload(job),null,1)}}
 function markSent(name,json){try{const o=JSON.parse(localStorage.getItem(SENT)||"{}");o[name]={h:hashStr(json),at:Date.now()};localStorage.setItem(SENT,JSON.stringify(o))}catch(e){}}
 function sentRec(){try{return JSON.parse(localStorage.getItem(SENT)||"{}")}catch(e){return{}}}
-function sentWhen(job){const rec=sentRec(),t=Math.max(0,...jobFiles(job).map(f=>(rec[f.name]&&rec[f.name].at)||0));return t?new Date(t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):""}
+function sentWhen(job){const rec=sentRec(),t=Math.max(0,...jobFiles(job).concat([jobFile(job)]).map(f=>(rec[f.name]&&rec[f.name].at)||0));return t?new Date(t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):""}
 function fileSent(f,rec){const o=rec[f.name];return!!(o&&o.h===hashStr(f.json))}
-function sendState(job){const fs=jobFiles(job);if(!fs.length)return"";const ob=obGet(),rec=sentRec();
-  if(fs.some(f=>ob[f.name]===f.json))return"wait";return fs.every(f=>fileSent(f,rec))?"sent":""}
+function sendState(job){const fs=jobFiles(job);if(!fs.length)return"";const ob=obGet(),rec=sentRec(),jf=jobFile(job);
+  if(ob[jf.name]===jf.json||fs.some(f=>ob[f.name]===f.json))return"wait";
+  return fileSent(jf,rec)||fs.every(f=>fileSent(f,rec))?"sent":""}
+/* one stair: sent on its own, or as part of the current whole-job file */
+function stairState(r){const job=(r.job||"").trim();if(!job)return"";const f=jobFiles(job).find(x=>x.id===r.id);if(!f)return"";const ob=obGet(),rec=sentRec(),jf=jobFile(job);
+  if(ob[f.name]===f.json||ob[jf.name]===jf.json)return"wait";return fileSent(f,rec)||fileSent(jf,rec)?"sent":""}
 function sendBtn(job,cls,label){const st=sendState(job);
-  return el("button",{type:"button",class:cls+(st==="sent"?" sent":st==="wait"?" wait":" pri"),text:st==="sent"?"✓ Sent to office":st==="wait"?"Waiting for signal…":label,onclick:()=>exportJob(job)})}
+  return el("button",{type:"button",class:cls+(st==="sent"?" sent":st==="wait"?" wait":" pri"),text:st==="sent"?"✓ Sent all":st==="wait"?"Waiting for signal…":label,onclick:()=>exportJob(job)})}
+function stairBtn(r,cls,label){const st=stairState(r);
+  return el("button",{type:"button",class:cls+(st==="sent"?" sent":st==="wait"?" wait":" pri"),"aria-label":"Send "+(r.name||"this stair"),text:st==="sent"?"✓ Sent":st==="wait"?"Waiting…":label,onclick:e=>{e.stopPropagation();exportStair(r)}})}
 function toastOk(t){document.querySelectorAll(".toast").forEach(x=>x.remove());const d=el("div",{class:"toast ok",role:"status"},t);document.body.append(d);setTimeout(()=>d.remove(),3500)}
-async function exportJob(job){
-  const fs=jobFiles(job),rec=sentRec(),all=fs.every(f=>fileSent(f,rec));
-  const todo=all?fs:fs.filter(f=>!fileSent(f,rec));              // only stairs that are new or changed; tap again on a sent job to resend all
-  const bad=Object.values(rails).filter(r=>r&&(r.job||"").trim()===job&&check(r).length).length;
-  const ob=obGet(),k=lsj(OKR);todo.forEach(f=>{ob[f.name]=f.json;delete k[f.name]});obSet(ob);lss(OKR,k);
-  if(bad)setSt(bad+" rail(s) still have issues, sending anyway…","err");else setSt("sending "+todo.length+" stair"+(todo.length===1?"":"s")+"…");
+async function queueSend(files,label,bad){
+  const ob=obGet(),k=lsj(OKR);files.forEach(f=>{ob[f.name]=f.json;delete k[f.name]});obSet(ob);lss(OKR,k);
+  if(bad)setSt(bad+" rail(s) still have issues, sending anyway…","err");else setSt("sending "+label+"…");
   if(!getPin()){askPin(null,sendOut);return}
   if(!navigator.onLine){setSt("no signal: will send when back online","err");render();return}
   await sendOut()}
+/* Send all: the whole job together in one JSON file */
+async function exportJob(job){const bad=Object.values(rails).filter(r=>r&&(r.job||"").trim()===job&&check(r).length).length;
+  await queueSend([jobFile(job)],job,bad)}
+/* Send one stair: "Job (Stair).json" */
+async function exportStair(r){const job=(r.job||"").trim();if(!job){setSt("give the rail a job name first","err");return}
+  const f=jobFiles(job).find(x=>x.id===r.id);if(!f)return;await queueSend([f],r.name||"stair",check(r).length?1:0)}
 addEventListener("online",()=>sendOut());
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")sendOut()});
 addEventListener("load",()=>setTimeout(sendOut,2500));
