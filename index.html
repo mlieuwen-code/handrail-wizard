@@ -130,6 +130,12 @@ html[data-theme=sun] .q{font-weight:900}
 .tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
 .tabs .cnt{font-size:12px;min-width:20px;height:20px;border-radius:10px;background:var(--line);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
 .tabs .cnt.hot{background:var(--accent);color:var(--accent-ink)}
+.listbar{display:flex;justify-content:space-between;align-items:center;margin:-6px 2px -2px;min-height:34px}
+.listbar .clr{color:var(--bad);font-weight:700}
+.jobh{cursor:pointer;user-select:none}
+.jobh .chev{font:600 26px/1 var(--f);color:var(--muted);transition:transform .15s;width:16px;flex:0 0 16px;margin-right:2px}
+.job.open .jobh .chev{transform:rotate(90deg)}
+.card.job:not(.open){padding:12px 14px}
 .hhead h1{font-size:25px;white-space:nowrap}
 .hhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px}
 .icbtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:22px;box-shadow:var(--sh);color:var(--ink)}
@@ -222,7 +228,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-b00c31";
+const APP_VERSION="2026.12.03-27d8a5";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -535,7 +541,8 @@ function home(A){
   if(!allJobs.length){A.append(el("div",{class:"empty"},el("div",{class:"big",text:"📐"}),el("b",{text:"No rails yet"}),el("span",{text:"Tap New Handrail to measure your first stair. Finished jobs go to the office with Send to office."})))}
   else if(!jobs.length)A.append(el("div",{class:"empty"},el("b",{text:tab==="jobs"?"Nothing in progress":tab==="outbox"?"Outbox is empty":"Nothing sent yet"}),
     el("span",{text:tab==="jobs"?"Every job has been sent. Tap New Handrail to start another.":tab==="outbox"?"Jobs waiting for signal show here, then send on their own.":"Jobs move here once they reach the office. Change a rail in a sent job and it comes back to Jobs."})));
-  if(allJobs.length)A.append(el("div",{class:"st",id:"st",style:"text-align:right;margin:-6px 4px 0",text:status}));
+  if(allJobs.length)A.append(el("div",{class:"listbar"},el("span",{class:"st",id:"st",text:status}),
+    jobs.length&&tab!=="outbox"?el("button",{type:"button",class:"btn sm ghost clr",text:tab==="sent"?"Clear sent":"Clear all",onclick:()=>clearJobs(jobs,by,tab)}):null));
   jobs.forEach(j=>{const list=by[j];let ready=0;
     const rows=list.sort((a,b)=>(a.name||"").localeCompare(b.name||"")).map(r=>{let iss,fl;try{normalize(r);iss=check(r);fl=flights(r).length}catch(e){iss=["This rail has a problem: "+e.message];fl=0;console.error(e)}
       if(!iss.length)ready++;
@@ -544,13 +551,32 @@ function home(A){
       const rb=el("button",{type:"button",class:"rl"},el("b",{text:r.name||"(no stair)"}),el("span",{class:"chip "+(iss.length?"no":"ok"),text:iss.length?iss.length+" to fix":"✓ Ready"}),
         el("small",{text:[hand,kind,fl?fl+" flight"+(fl===1?"":"s"):""].filter(Boolean).join(" · ")||"Not started"}));
       return swipe(rb,()=>openRail(r),()=>delWithUndo(r))});
-    const c=el("section",{class:"card job"},
-      el("div",{class:"jobh"},el("div",null,el("h2",{text:j}),el("small",{class:"muted",text:tab==="sent"?"Sent "+sentWhen(j)+" · "+list.length+" rail"+(list.length===1?"":"s"):tab==="outbox"?"Waiting for signal · sends on its own":list.length+" rail"+(list.length===1?"":"s")+" · "+ready+" ready"})),
-        j==="(no job)"?null:sendBtn(j,"btn sm","Send to office")),rows);
+    const open=isOpen(j);
+    const c=el("section",{class:"card job"+(open?" open":"")},
+      el("div",{class:"jobh",role:"button",tabindex:"0","aria-expanded":String(open),onclick:e=>{if(e.target.closest(".jobh .btn"))return;toggleOpen(j);render()}},el("span",{class:"chev",text:"›"}),el("div",{style:"flex:1;min-width:0"},el("h2",{text:j}),el("small",{class:"muted",text:tab==="sent"?"Sent "+sentWhen(j)+" · "+list.length+" rail"+(list.length===1?"":"s"):tab==="outbox"?"Waiting for signal · sends on its own":list.length+" rail"+(list.length===1?"":"s")+" · "+ready+" ready"})),
+        j==="(no job)"?null:sendBtn(j,"btn sm","Send to office")),open?rows:null);
     A.append(c)});
   if(jobs.length&&tab==="jobs")A.append(el("p",{class:"hint",text:"Swipe a rail left to delete it."}));
   A.append(el("div",{class:"foot"},el("span",{text:"v"+APP_VERSION}),!allJobs.length?el("span",{class:"st",id:"st",text:status}):null));
 }
+/* job cards start folded; tap the header to open. Remembered on this device. */
+const OPEN_KEY="handrailWizard.openJobs";
+const isOpen=j=>!!lsj(OPEN_KEY)[j];
+function toggleOpen(j){const o=lsj(OPEN_KEY);if(o[j])delete o[j];else o[j]=1;lss(OPEN_KEY,o)}
+function clearJobs(jobs,by,tab){if($("clrsheet"))return;const rs=jobs.flatMap(j=>by[j]),n=rs.length;
+  const unsent=tab!=="sent";const close=()=>sh.remove();
+  const sh=el("div",{id:"clrsheet",class:"gsheet",onclick:e=>{if(e.target===sh)close()}},el("div",{class:"gpanel",role:"alertdialog","aria-label":"Clear jobs"},
+    el("h2",{text:unsent?"⚠ Clear all jobs?":"Clear sent jobs?"}),
+    el("p",{style:"margin:8px 0 4px",text:"This removes "+jobs.length+" job"+(jobs.length===1?"":"s")+" ("+n+" rail"+(n===1?"":"s")+") from this phone."}),
+    el("p",{class:"muted",style:"margin:0 0 14px",text:unsent?"These haven't been sent to the office yet. Once cleared, the measurements are gone.":"They're already in Railings › JSON Files, so nothing is lost at the office."}),
+    el("div",{style:"display:flex;flex-direction:column;gap:8px"},
+      el("button",{type:"button",class:"btn",style:"background:var(--bad);border-color:var(--bad);color:#fff",text:"Clear "+n+" rail"+(n===1?"":"s"),onclick:()=>{close();
+        const copies=rs.map(r=>JSON.parse(JSON.stringify(r)));rs.forEach(r=>removeRail(r.id));render();
+        document.querySelectorAll(".toast").forEach(t=>t.remove());clearTimeout(undoT);
+        const t=el("div",{class:"toast",role:"status"},"Cleared "+n+" rail"+(n===1?"":"s"),el("button",{type:"button",text:"Undo",onclick:()=>{copies.forEach(c=>{rails[c.id]=c;save(c)});t.remove();render()}}));
+        document.body.append(t);undoT=setTimeout(()=>t.remove(),8000)}}),
+      el("button",{type:"button",class:"btn pri",text:"Keep them",onclick:close}))));
+  document.body.append(sh)}
 function openSettings(){if($("setsheet"))return;const close=()=>sh.remove();
   const draw=()=>{panel.innerHTML="";const cur=savedTheme();
     panel.append(el("div",{class:"row",style:"justify-content:space-between"},el("h2",{text:"Settings"}),el("button",{type:"button",class:"btn sm",text:"Done",onclick:close})),
@@ -628,7 +654,7 @@ function newRail(){const last=Object.values(rails).sort((a,b)=>(b.updatedAt||"")
 function openRail(r){if(!r.w)r.w=blankW();const S=steps(r);let i=S.findIndex(s=>!s.done());if(i<0)i=S.length-1;view.mode="wiz";view.rail=r.id;view.i=i;view.sub=null;view.ret=false;render();scrollTo(0,0)}
 function goNext(){const r=rails[view.rail];if(!r)return;const S=steps(r);
   if(view.ret){view.ret=false;view.i=S.length-1}else view.i=Math.min(view.i+1,S.length-1);view.sub=null;save(r);render();scrollTo(0,0)}
-function goHome(){const r=rails[view.rail];if(r){if(!(r.name||"").trim()&&!(r.w&&r.w.start&&r.w.start.end)){removeRail(r.id)}else save(r)}keyHandler=null;view.mode="home";view.rail=null;view.sub=null;view.ret=false;render();scrollTo(0,0)}
+function goHome(){const r=rails[view.rail];if(r&&(r.job||"").trim()){const o=lsj(OPEN_KEY);o[r.job.trim()]=1;lss(OPEN_KEY,o)}if(r){if(!(r.name||"").trim()&&!(r.w&&r.w.start&&r.w.start.end)){removeRail(r.id)}else save(r)}keyHandler=null;view.mode="home";view.rail=null;view.sub=null;view.ret=false;render();scrollTo(0,0)}
 function goBack(){const r=rails[view.rail];if(view.sub){view.sub=null;render();return}if(view.i===0){view.mode="home";save(r);render();return}view.i--;view.ret=false;render();scrollTo(0,0)}
 function jump(id,fwd){const r=rails[view.rail],S=steps(r),i=S.findIndex(s=>s.id===id);if(i>=0){view.i=i;view.ret=!fwd;view.sub=null;render();scrollTo(0,0)}}
 
