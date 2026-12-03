@@ -55,7 +55,7 @@ button:active{transform:scale(.97)}
 .opt b{font:700 20px var(--f);letter-spacing:-.01em}
 .opt small{color:var(--muted);font-size:14px}
 .opt[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--card))}
-.opts.g2{grid-template-columns:1fr 1fr}.opts.g4{grid-template-columns:repeat(4,1fr)}.opts.g5{grid-template-columns:repeat(5,1fr)}
+.opts.g2{grid-template-columns:1fr 1fr}.opts.g3{grid-template-columns:repeat(3,1fr)}.opts.g3 .opt{padding:12px 10px;min-height:60px}.opts.g3 .opt b{font-size:19px}.opts.g4{grid-template-columns:repeat(4,1fr)}.opts.g5{grid-template-columns:repeat(5,1fr)}
 .opts.g4 .opt,.opts.g5 .opt{align-items:center;text-align:center;padding:12px 4px}
 input[type=text]{font:500 20px var(--f);padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:100%;min-height:56px;outline:none}
 input[type=text]:focus{border-color:var(--accent)}
@@ -139,7 +139,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <body><div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.11.24-3b9b6a";
+const APP_VERSION="2026.12.03-0ce0c4";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -173,6 +173,9 @@ const KEEP=["len","rise","angle","stud","mount","standoff","flange","flangeFace"
 let REFS=[];
 function derive(r){
   const w=r.w,rows=[],refs=[],D=defDir(r);
+  if(r.kind==="outside"&&r.free){const F=r.free;let f=F.start;if(f)F.rows.forEach(L=>{const x={from:f,to:L.to};KEEP.forEach(k=>{if(L[k]!=null)x[k]=L[k]});
+      if(!isTurn(x.to))delete x.angle;if(x.from!=="WR"&&x.to!=="WR")delete x.stud;if(!(x.from==="bn"&&x.to==="tn"))delete x.rise;rows.push(x);refs.push(L);f=L.to});
+    r.rows=rows;r.mp=[];REFS=refs;r.layout="free";return}
   const block=(from,to,legs)=>{const codes=[from];for(let k=0;k<legs.length-1;k++)codes.push(legs[k].dir||D);codes.push(to);
     legs.forEach((L,k)=>{const x={from:codes[k],to:codes[k+1]};KEEP.forEach(f=>{if(L[f]!=null)x[f]=L[f]});
       if(!isTurn(x.to))delete x.angle;if(x.from!=="WR"&&x.to!=="WR")delete x.stud;rows.push(x);refs.push(L)})};
@@ -281,12 +284,48 @@ addEventListener("keydown",e=>{if(e.key==="Enter"&&view.mode==="wiz"&&!(e.target
 
 /* ================= steps =================
  Each step: {id, sec, q, help, code, type, ...}. Built fresh from the rail every time so going back and changing a choice reshapes what follows. */
+function legHelp(a,z){return isTurn(a)&&isTurn(z)?"Turn to turn. On a switchback this is usually the wall thickness.":isTurn(a)&&z==="g"?"From the wall to the bottom tread, under the nose (g).":a==="tn"&&isTurn(z)?"From the top nose (tn) to the wall.":a==="g"&&z==="bn"?"Height of the bottom tread: ground under the nose (g) up to the bottom nose (bn).":"From "+NAME[a]+" to "+NAME[z]+"."}
+/* ---------- Outside/Freehand: the crew picks every code themselves ---------- */
+const CODEOPT={g:"Ground under the nose",bn:"Bottom nose",tn:"Top nose",rt:"Turn right",lt:"Turn left",WR:"Wall return · ends",BP:"Bent post · ends",CP:"Coped post · ends",O:"Open end · ends"};
+const ALLCODES=["g","bn","tn","rt","lt","WR","BP","CP","O"];
+function codeOpts(from){const pref={g:["bn"],bn:["tn"],tn:["rt","lt","g"],rt:["rt","lt","g","tn"],lt:["lt","rt","g","tn"]}[from]||["g","rt","lt"];
+  const order=pref.concat(ALLCODES.filter(c=>!pref.includes(c)));return order.map(c=>({v:c,label:c,sub:CODEOPT[c]}))}
+function freeFromRows(rows){return{start:rows.length?rows[0].from:null,rows:rows.map(x=>{const o={to:x.to};KEEP.forEach(k=>{if(x[k]!=null)o[k]=x[k]});return o})}}
+function freeSteps(r){
+  if(!r.free){derive(r);r.free=freeFromRows(r.rows)}   // old Outside rails measured the guided way start from their chain
+  const F=r.free,s=[];
+  s.push({id:"fs",sec:"Bottom",type:"choice",q:"What's at the bottom end?",opts:ENDOPT,cols:2,get:()=>F.start,set:v=>F.start=v,done:()=>!!F.start,sum:()=>F.start||"—",lab:"Bottom end"});
+  if(!F.start)return s;
+  let from=F.start;
+  for(let i=0;i<=F.rows.length;i++){
+    if(i>0&&isEnd(from))break;
+    const row=F.rows[i],a=from,sec="Leg "+(i+1);
+    s.push({id:"fc:"+i,sec,type:"choice",q:"From "+a+", where does the rail go next?",help:"Any code is allowed. Picking WR, BP, CP or O ends the rail there.",opts:codeOpts(a),cols:3,
+      get:()=>row?row.to:null,set:v=>{if(!row)F.rows.push({to:v});else row.to=v;if(isEnd(v))F.rows.length=i+1},done:()=>!!row,sum:()=>row?a+" → "+row.to:"—",lab:"Leg "+(i+1)+" code"});
+    if(!row)break;
+    const z=row.to,L=row;
+    if(a==="bn"&&z==="tn"){
+      s.push({id:"fn:"+i,sec,type:"num",code:"bn → tn",q:"n-n",help:"Along the noses, bottom nose to top nose.",ref:L,get:()=>L.len,set:v=>{if(v==null)delete L.len;else L.len=v},done:()=>L.len!=null,sum:()=>frq(L.len),lab:"Leg "+(i+1)+" n-n"});
+      s.push({id:"fr:"+i,sec,type:"num",code:"bn → tn",q:"Rise",help:"Straight up, bottom nose to top nose.",ref:L,get:()=>L.rise,set:v=>{if(v==null)delete L.rise;else L.rise=v},done:()=>L.rise!=null,
+        warn:()=>L.rise!=null&&L.len!=null&&!(L.rise>0&&L.rise<L.len)?"Rise must be less than the n-n ("+frq(L.len)+"). Check both.":null,sum:()=>frq(L.rise),lab:"Leg "+(i+1)+" rise"});
+    } else {
+      const wr=a==="WR"||z==="WR";
+      s.push({id:"fd:"+i,sec,type:"num",code:a+" → "+z,ref:L,q:isTurn(a)&&isTurn(z)?"Distance between the turns":a==="g"&&z==="bn"?"Bottom tread height":"Distance",help:legHelp(a,z),
+        get:()=>L.len,set:v=>{if(v==null)delete L.len;else L.len=v},signed:true,skip:wr?"No obstruction (blank)":null,
+        turn:isTurn(z)?L:null,fixedDir:true,wr:wr?L:null,done:()=>L.len!=null||wr,sum:()=>frq(L.len)+(isTurn(z)&&L.angle!=null?" · "+L.angle+"°":""),lab:a+" → "+z});
+    }
+    if(i===0&&(a==="BP"||a==="CP"))s.push(postStep("fp0","Bottom",L,a,"Bottom post."));
+    if(z==="BP"||z==="CP")s.push(postStep("fpe:"+i,sec,L,z,"Top post."));
+    from=z;
+  }
+  return s;
+}
 function legSteps(r,b,from,to,tag,sec,P){
   const out=[],D=defDir(r);derive(r);
   b.legs.forEach((L,k)=>{
     const a=k===0?from:(b.legs[k-1].dir||D),z=k===b.legs.length-1?to:(L.dir||D);
     out.push({id:tag+":"+k,sec,type:"num",code:a+" → "+z,ref:L,
-      q:isTurn(a)&&isTurn(z)?"Distance between the turns":"Distance",help:isTurn(a)&&isTurn(z)?"Turn to turn. On a switchback this is usually the wall thickness.":isTurn(a)&&z==="g"?"From the wall to the bottom tread, under the nose (g).":a==="tn"&&isTurn(z)?"From the top nose (tn) to the wall.":"From "+NAME[a]+" to "+NAME[z]+".",
+      q:isTurn(a)&&isTurn(z)?"Distance between the turns":"Distance",help:legHelp(a,z),
       get:()=>L.len,set:v=>{if(v==null)delete L.len;else L.len=v},signed:true,
       skip:(a==="WR"||z==="WR")?"No obstruction (blank)":null,
       turn:isTurn(z)?L:null,wr:(a==="WR"||z==="WR")?L:null,
@@ -301,10 +340,11 @@ function steps(r){
   normalize(r);const w=r.w,s=[];
   s.push({id:"job",sec:"Rail",type:"text",q:"Which job?",ph:"Job name",get:()=>r.job,set:v=>r.job=v,chips:true,done:()=>!!(r.job||"").trim(),sum:()=>r.job||"—"});
   s.push({id:"name",sec:"Rail",type:"text",q:"Which stair?",ph:"e.g. North stair",help:"Whatever the shop will know it by.",get:()=>r.name,set:v=>r.name=v,done:()=>!!(r.name||"").trim(),sum:()=>r.name||"—"});
-  s.push({id:"kind",sec:"Rail",type:"choice",q:"Which rails?",opts:[{v:"inside",label:"Inside only"},{v:"inout",label:"Inside and outside"},{v:"outside",label:"Outside/Freehand",sub:"Measure any rail as its own rail"}],get:()=>r.kind,set:v=>{r.kind=v;if(v!=="outside")delete r.both},done:()=>!!r.kind,sum:()=>r.kind==="inout"?"Inside and outside":r.kind==="outside"?"Outside/Freehand":r.kind?"Inside only":"—"});
+  s.push({id:"kind",sec:"Rail",type:"choice",q:"Which rails?",opts:[{v:"inside",label:"Inside only"},{v:"inout",label:"Inside and outside"},{v:"outside",label:"Outside/Freehand",sub:"Measure any rail as its own rail"}],get:()=>r.kind,set:v=>{if(v==="outside"&&r.kind!=="outside"&&!r.free){derive(r);r.free=freeFromRows(r.rows)}r.kind=v;if(v!=="outside")delete r.both},done:()=>!!r.kind,sum:()=>r.kind==="inout"?"Inside and outside":r.kind==="outside"?"Outside/Freehand":r.kind?"Inside only":"—"});
   s.push({id:"hand",sec:"Rail",type:"choice",q:"Standing at the bottom looking up, which side is the rail on?",opts:[{v:"LHU",label:"Left hand",sub:"LH up"},{v:"RHU",label:"Right hand",sub:"RH up"}].concat(r.kind==="outside"?[{v:"both",label:"Both sides",sub:"LH + RH matching: measure once, get both"}]:[]),cols:2,get:()=>r.both?"both":r.hand,set:v=>{if(v==="both"){r.hand="LHU";r.both=true}else{r.hand=v;delete r.both}},done:()=>!!r.hand,sum:()=>r.both?"LH + RH matching":r.hand||"—"});
   s.push({id:"standoff",sec:"Rail",type:"choice",q:"Standoff, wall to pipe face",help:"Standard is 2 1/8\".",opts:[{v:2.125,label:'2 1/8"',sub:"Standard"},{v:"other",label:"Other"}],cols:2,
     get:()=>r.standoff===2.125?2.125:"other",set:v=>{if(v===2.125)r.standoff=2.125;else{r.standoff=r._so!=null?r._so:null;view.sub="so"}},noAdvance:v=>v==="other",done:()=>r.standoff!=null,sum:()=>frq(r.standoff)});
+  if(r.kind==="outside")return s.concat(freeSteps(r),rev());
   s.push({id:"startEnd",sec:"Bottom",type:"choice",q:"What's at the bottom end?",opts:ENDOPT,cols:2,get:()=>w.start.end,set:v=>w.start.end=v,done:()=>!!w.start.end,sum:()=>w.start.end||"—"});
   if(!w.start.end)return s.concat(rev());
   s.push({id:"startTurn",sec:"Bottom",type:"choice",q:"From the "+w.start.end+" to the foot of the stair, does the rail turn?",opts:TURNOPT,get:()=>w.start.turn,set:v=>w.start.turn=v,done:()=>w.start.turn!=null,sum:()=>w.start.turn==null?"—":TURNOPT.find(o=>o.v===w.start.turn).label});
@@ -481,7 +521,7 @@ function wizard(A,r){
     body.append(keypad(st.get(),v=>{st.set(v);save(r);upd()},{signed:st.signed,blank:st.skip?"Blank = "+st.skip.toLowerCase():null}));
     if(st.turn){const L=st.turn,D=defDir(r);const box=el("div",{class:"mini"});
       const draw=()=>{box.innerHTML="";const dir=L.dir||D;
-        box.append(el("div",{class:"row"},el("span",{class:"lbl",text:"Then it turns"}),seg([["lt","◀ Left (lt)"],["rt","Right (rt) ▶"]],dir,v=>{if(v===D)delete L.dir;else L.dir=v;save(r);render()})));
+        if(!st.fixedDir)box.append(el("div",{class:"row"},el("span",{class:"lbl",text:"Then it turns"}),seg([["lt","◀ Left (lt)"],["rt","Right (rt) ▶"]],dir,v=>{if(v===D)delete L.dir;else L.dir=v;save(r);render()})));
         const sq=L.angle==null;
         box.append(el("div",{class:"row"},el("span",{class:"lbl",text:"Corner"}),seg([[true,"Square"],[false,"Not square"]],sq&&!L._ns,v=>{if(v){delete L.angle;delete L._ns}else L._ns=true;save(r);draw()})));
         if(!sq||L._ns){const inp=el("input",{type:"text",inputmode:"decimal",placeholder:"Protractor reading, e.g. 135",value:L.angle==null?"":String(Math.round((180-L.angle)*10)/10),
