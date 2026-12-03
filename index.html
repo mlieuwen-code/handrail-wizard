@@ -125,6 +125,11 @@ html[data-theme=sun] body{font-size:17px}
 html[data-theme=sun] .q{font-weight:900}
 .top .home{background:var(--pri-bg);border-color:var(--pri);color:var(--pri-ink)}
 .code .codesm{font-weight:600;opacity:.65;margin-left:8px;font-size:12px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:14px;padding:4px;gap:4px;margin-top:2px}
+.tabs button{border:0;background:transparent;border-radius:11px;min-height:42px;font:700 15px var(--f);color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.tabs .cnt{font-size:12px;min-width:20px;height:20px;border-radius:10px;background:var(--line);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.tabs .cnt.hot{background:var(--accent);color:var(--accent-ink)}
 .hhead h1{font-size:25px;white-space:nowrap}
 .hhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px}
 .icbtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:22px;box-shadow:var(--sh);color:var(--ink)}
@@ -208,7 +213,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-ddf209";
+const APP_VERSION="2026.12.03-26e1e4";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -492,12 +497,20 @@ function home(A){
   A.append(el("div",{class:"hhead"},el("div",{class:"brand"},el("img",{class:"logo-d",src:"ra-dark.png",alt:"Ridgeway Aluminum"}),el("img",{class:"logo-l",src:"ra-light.png",alt:"Ridgeway Aluminum"}),
       el("div",{class:"t"},el("small",{text:"Ridgeway Aluminum"}),el("h1",{text:"Handrail Wizard"}))),
     el("button",{type:"button",class:"icbtn","aria-label":"Settings",text:"⚙",onclick:openSettings})));
-  A.append(el("button",{type:"button",class:"btn pri newrail",onclick:newRail},el("span",{class:"plus",text:"+"}),el("span",null,el("b",{text:"New rail"}),el("small",{text:"Walk the stair bottom up, one question at a time"}))));
+  A.append(el("button",{type:"button",class:"btn pri newrail",onclick:newRail},el("span",{class:"plus",text:"+"}),el("span",null,el("b",{text:"New Handrail"}),el("small",{text:"Walk the stair bottom up, one question at a time"}))));
   const by={};all.forEach(r=>{const j=(r.job||"").trim()||"(no job)";(by[j]=by[j]||[]).push(r)});
   const latest=a=>Math.max(...a.map(r=>Date.parse(r.updatedAt||r.createdAt||0)||0));
-  const jobs=Object.keys(by).sort((a,b)=>latest(by[b])-latest(by[a]));   // most recently worked job first
-  if(!jobs.length){A.append(el("div",{class:"empty"},el("div",{class:"big",text:"📐"}),el("b",{text:"No rails yet"}),el("span",{text:"Tap New rail to measure your first stair. Finished jobs go to the office with Send to office."})))}
-  else A.append(el("div",{class:"sech"},el("span",{text:"Jobs"}),el("span",{class:"st",id:"st",text:status})));
+  const allJobs=Object.keys(by).sort((a,b)=>latest(by[b])-latest(by[a]));   // most recently worked job first
+  const stOf=j=>j==="(no job)"?"":sendState(j);
+  const groups={jobs:allJobs.filter(j=>!stOf(j)),outbox:allJobs.filter(j=>stOf(j)==="wait"),sent:allJobs.filter(j=>stOf(j)==="sent")};
+  const tab=view.tab&&groups[view.tab]?view.tab:"jobs";
+  if(allJobs.length)A.append(el("div",{class:"tabs",role:"tablist"},[["jobs","Jobs"],["outbox","Outbox"],["sent","Sent"]].map(([k,n])=>
+    el("button",{type:"button",role:"tab","aria-selected":String(tab===k),onclick:()=>{view.tab=k;render()}},n,el("span",{class:"cnt"+(k==="outbox"&&groups.outbox.length?" hot":""),text:String(groups[k].length)})))));
+  const jobs=groups[tab];
+  if(!allJobs.length){A.append(el("div",{class:"empty"},el("div",{class:"big",text:"📐"}),el("b",{text:"No rails yet"}),el("span",{text:"Tap New Handrail to measure your first stair. Finished jobs go to the office with Send to office."})))}
+  else if(!jobs.length)A.append(el("div",{class:"empty"},el("b",{text:tab==="jobs"?"Nothing in progress":tab==="outbox"?"Outbox is empty":"Nothing sent yet"}),
+    el("span",{text:tab==="jobs"?"Every job has been sent. Tap New Handrail to start another.":tab==="outbox"?"Jobs waiting for signal show here, then send on their own.":"Jobs move here once they reach the office. Change a rail in a sent job and it comes back to Jobs."})));
+  if(allJobs.length)A.append(el("div",{class:"st",id:"st",style:"text-align:right;margin:-6px 4px 0",text:status}));
   jobs.forEach(j=>{const list=by[j];let ready=0;
     const rows=list.sort((a,b)=>(a.name||"").localeCompare(b.name||"")).map(r=>{let iss,fl;try{normalize(r);iss=check(r);fl=flights(r).length}catch(e){iss=["This rail has a problem: "+e.message];fl=0;console.error(e)}
       if(!iss.length)ready++;
@@ -507,11 +520,11 @@ function home(A){
         el("small",{text:[hand,kind,fl?fl+" flight"+(fl===1?"":"s"):""].filter(Boolean).join(" · ")||"Not started"}));
       return swipe(rb,()=>openRail(r),()=>delWithUndo(r))});
     const c=el("section",{class:"card job"},
-      el("div",{class:"jobh"},el("div",null,el("h2",{text:j}),el("small",{class:"muted",text:list.length+" rail"+(list.length===1?"":"s")+" · "+ready+" ready"})),
+      el("div",{class:"jobh"},el("div",null,el("h2",{text:j}),el("small",{class:"muted",text:tab==="sent"?"Sent "+sentWhen(j)+" · "+list.length+" rail"+(list.length===1?"":"s"):tab==="outbox"?"Waiting for signal · sends on its own":list.length+" rail"+(list.length===1?"":"s")+" · "+ready+" ready"})),
         j==="(no job)"?null:sendBtn(j,"btn sm","Send to office")),rows);
     A.append(c)});
-  if(jobs.length)A.append(el("p",{class:"hint",text:"Swipe a rail left to delete it."}));
-  A.append(el("div",{class:"foot"},el("span",{text:"v"+APP_VERSION}),!jobs.length?el("span",{class:"st",id:"st",text:status}):null));
+  if(jobs.length&&tab==="jobs")A.append(el("p",{class:"hint",text:"Swipe a rail left to delete it."}));
+  A.append(el("div",{class:"foot"},el("span",{text:"v"+APP_VERSION}),!allJobs.length?el("span",{class:"st",id:"st",text:status}):null));
 }
 function openSettings(){if($("setsheet"))return;const close=()=>sh.remove();
   const draw=()=>{panel.innerHTML="";const cur=savedTheme();
@@ -729,7 +742,7 @@ async function sendOut(){if(sending)return;const ob0=obGet();if(!Object.keys(ob0
       else{okr[n]=1;lss(OKR,okr)}}
     try{const res=await postJson(n,json);
       if(res&&res.ok){const o=obGet();if(o[n]===json){delete o[n];obSet(o)}const al=lsj(ALIAS),orig=al[n]||n;delete al[n];lss(ALIAS,al);const k=lsj(OKR);delete k[n];lss(OKR,k);
-        markSent(orig,json);taken.add(n);setSt("sent "+n+" to the office");toastOk("✓ Sent "+n.replace(/ handrails v3/,"").replace(/\.json$/,"")+" to the office");
+        markSent(orig,json);taken.add(n);setSt("sent "+n+" to the office");toastOk("✓ Sent "+n.replace(/ handrails v3/,"").replace(/\.json$/,"")+" to the office · moved to Sent");
         if(view.mode==="home"||(view.mode==="wiz"&&steps(rails[view.rail])[view.i].type==="review"))render()}
       else if(res&&res.error==="bad pin"){setPin("");askPin("That PIN didn't work. Check it and try again.",sendOut);return}
       else{setSt("office didn't take "+n+": "+(res&&res.error||"no reply"),"err");return}}
@@ -740,6 +753,7 @@ const hashStr=t=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;
 const jobName=job=>job.replace(/[^\w\- ]+/g,"").trim()+" handrails v3.json";
 const jobJson=job=>JSON.stringify(payload(job),null,1);
 function markSent(name,json){try{const o=JSON.parse(localStorage.getItem(SENT)||"{}");o[name]={h:hashStr(json),at:Date.now()};localStorage.setItem(SENT,JSON.stringify(o))}catch(e){}}
+function sentWhen(job){try{const o=JSON.parse(localStorage.getItem(SENT)||"{}")[jobName(job)];if(o&&o.at)return new Date(o.at).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}catch(e){}return""}
 function sendState(job){const n=jobName(job),j=jobJson(job);if(obGet()[n]===j)return"wait";try{const o=JSON.parse(localStorage.getItem(SENT)||"{}")[n];if(o&&o.h===hashStr(j))return"sent"}catch(e){}return""}
 function sendBtn(job,cls,label){const st=sendState(job);
   return el("button",{type:"button",class:cls+(st==="sent"?" sent":st==="wait"?" wait":" pri"),text:st==="sent"?"✓ Sent to office":st==="wait"?"Waiting for signal…":label,onclick:()=>exportJob(job)})}
