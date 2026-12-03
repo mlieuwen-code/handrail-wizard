@@ -145,6 +145,9 @@ html[data-theme=sun] .q{font-weight:900}
 .brow b{font-size:17px}.brow small{color:var(--muted);font-size:13px}
 .brow.on{border-color:var(--ok);box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 30%,transparent)}
 .stepno{display:inline-block;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 9px;margin-right:8px;letter-spacing:.04em}
+.bsug{display:flex;flex-direction:column;gap:6px;margin-top:-6px}
+.bsug:empty{display:none}
+.btn.bpick{width:100%;box-shadow:none;background:var(--soft);border-color:transparent;font-size:16px}
 .hhead h1{font-size:25px;white-space:nowrap}
 .hhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px}
 .icbtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:22px;box-shadow:var(--sh);color:var(--ink)}
@@ -237,7 +240,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-1a3f6c";
+const APP_VERSION="2026.12.03-ee6e30";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -672,6 +675,20 @@ async function boardJobs(){if(navigator.onLine===false)return boardCached();
   const jobs=((j&&j.state&&j.state.jobs)||[]).filter(x=>x&&x.name).map(x=>{const o=keep.find(k=>k.id===x.id)||{};return Object.assign({},o,{id:x.id,name:String(x.name).trim(),builder:x.builder||"",address:x.address||""})});
   if(!jobs.length)return old;jobs.sort((a,b)=>a.name.localeCompare(b.name));
   const out={at:Date.now(),jobs};try{localStorage.setItem("ridgeway-board-jobs",JSON.stringify(out))}catch(e){}return out}
+/* "Select from Crew Board" pop-up: search, then tap a job */
+function boardPicker(onPick){if($("bsheet"))return;const close=()=>sh.remove();
+  const q=el("input",{type:"text",placeholder:"Search jobs, builders or addresses",autocomplete:"off",oninput:()=>draw()}),L=el("div",{class:"blist"});
+  const draw=note=>{const c=boardCached(),t=q.value.trim().toLowerCase();L.innerHTML="";
+    if(!c){L.append(el("div",{class:"muted",text:note||"Loading jobs from the Crew Board…"}));return}
+    if(note)L.append(el("div",{class:"muted",style:"font-size:13px",text:note}));
+    const rows=c.jobs.filter(j=>!t||(j.name+" "+j.builder+" "+j.address).toLowerCase().includes(t));
+    rows.forEach(j=>L.append(el("button",{type:"button",class:"brow",onclick:()=>{close();onPick(j.name)}},el("b",{text:j.name}),el("small",{text:[j.builder,j.address].filter(Boolean).join(" · ")}))));
+    if(!rows.length)L.append(el("div",{class:"muted",text:"No jobs match."}))};
+  const sh=el("div",{id:"bsheet",class:"gsheet",onclick:e=>{if(e.target===sh)close()}},el("div",{class:"gpanel",role:"dialog","aria-label":"Pick the job"},
+    el("div",{class:"row",style:"justify-content:space-between"},el("h2",{text:"Pick the job"}),el("button",{type:"button",class:"btn sm",text:"Cancel",onclick:close})),
+    el("div",{style:"margin:10px 0"},q),L));
+  document.body.append(sh);draw();setTimeout(()=>q.focus(),60);
+  boardJobs().then(()=>{if(document.body.contains(L))draw()}).catch(()=>draw(boardCached()?"Couldn't reach the board, showing the last copy.":"Couldn't reach the Crew Board. Type the job name instead."))}
 function goHome(){const r=rails[view.rail];if(r&&(r.job||"").trim()){const o=lsj(OPEN_KEY);o[r.job.trim()]=1;lss(OPEN_KEY,o)}if(r){if(!(r.name||"").trim()&&!(r.w&&r.w.start&&r.w.start.end)){removeRail(r.id)}else save(r)}keyHandler=null;view.mode="home";view.rail=null;view.sub=null;view.ret=false;render();scrollTo(0,0)}
 function goBack(){const r=rails[view.rail];if(view.sub){view.sub=null;render();return}if(view.i===0){view.mode="home";save(r);render();return}view.i--;view.ret=false;render();scrollTo(0,0)}
 function jump(id,fwd){const r=rails[view.rail],S=steps(r),i=S.findIndex(s=>s.id===id);if(i>=0){view.i=i;view.ret=!fwd;view.sub=null;render();scrollTo(0,0)}}
@@ -697,17 +714,17 @@ function wizard(A,r){
   if(st.type==="text"){
     const inp=el("input",{type:"text",value:st.get()||"",placeholder:st.id==="job"?"Search or type a job":st.ph,autocomplete:"off",oninput:e=>{st.set(e.target.value);save(r);if(st.id==="job")drawBoard()}});body.append(inp);
     let drawBoard=()=>{};
-    if(st.id==="job"){const hint=el("div",{class:"bhint"}),list=el("div",{class:"blist"});body.append(hint,list);
-      drawBoard=note=>{const c=boardCached(),q=inp.value.trim().toLowerCase();list.innerHTML="";
-        if(!c){hint.textContent=note||"Loading jobs from the Crew Board…";return}
+    if(st.id==="job"){const hint=el("div",{class:"bhint"}),sug=el("div",{class:"bsug"});
+      const pick=name=>{st.set(name);save(r);goNext()};
+      body.append(sug,hint,el("button",{type:"button",class:"btn bpick",text:"Select from Crew Board ▾",onclick:()=>boardPicker(pick)}));
+      drawBoard=()=>{const c=boardCached(),q=inp.value.trim().toLowerCase();sug.innerHTML="";hint.className="bhint";hint.textContent="";
+        if(!c||!q)return;
         const m=c.jobs.find(j=>j.name.toLowerCase()===q);
-        hint.className="bhint"+(q?(m?" on":" off"):"");
-        hint.textContent=q?(m?"✓ On the Crew Board"+(m.builder?" · "+m.builder:""):"Not on the Crew Board. Check the spelling, or pick one below."):"Crew Board jobs"+(note?" · "+note:"");
-        const rows=c.jobs.filter(j=>!q||(j.name+" "+j.builder+" "+j.address).toLowerCase().includes(q));
-        rows.forEach(j=>list.append(el("button",{type:"button",class:"brow"+(m===j?" on":""),onclick:()=>{st.set(j.name);save(r);goNext()}},
-          el("b",{text:j.name}),el("small",{text:[j.builder,j.address].filter(Boolean).join(" · ")}))));
-        if(!rows.length&&q)list.append(el("div",{class:"muted",style:"padding:6px 2px",text:"No match. Tap Next to use \u201c"+inp.value.trim()+"\u201d as typed."}))};
-      drawBoard();boardJobs().then(()=>{if(document.body.contains(list))drawBoard()}).catch(()=>drawBoard("couldn't reach the board, showing the last copy"))}
+        hint.className="bhint "+(m?"on":"off");hint.textContent=m?"✓ On the Crew Board"+(m.builder?" · "+m.builder:""):"Not on the Crew Board. Check the spelling, or select it from the Crew Board.";
+        if(m)return;
+        c.jobs.filter(j=>(j.name+" "+j.builder+" "+j.address).toLowerCase().includes(q)).slice(0,6).forEach(j=>sug.append(
+          el("button",{type:"button",class:"brow",onclick:()=>pick(j.name)},el("b",{text:j.name}),el("small",{text:[j.builder,j.address].filter(Boolean).join(" · ")}))))};
+      drawBoard();boardJobs().then(()=>{if(document.body.contains(sug))drawBoard()}).catch(()=>{})}
     if(st.chips&&false){const js=[...new Set(Object.values(rails).map(x=>(x.job||"").trim()).filter(Boolean))].sort();if(js.length)body.append(el("div",{class:"row"},el("span",{class:"muted",text:"Recent:"}),js.map(j=>el("button",{type:"button",class:"btn sm",text:j,onclick:()=>{st.set(j);save(r);goNext()}}))))}
     setTimeout(()=>inp.focus(),50);
   }
