@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
+<script>window.addEventListener("error",function(e){var a=document.getElementById("app");if(a&&!a.children.length){a.innerHTML='<div style="padding:16px;font:15px sans-serif"><b>Handrail Wizard couldn\'t start.</b><br>'+String(e.message||e.error)+'<br><br>Close the app fully and open it again with signal. If it still won\'t open, send this message to Matt.</div>'}});</script>
 <script>try{var t=localStorage.getItem("handrailWizard.theme")||"auto",d=matchMedia("(prefers-color-scheme: dark)").matches;if(t==="auto")t=d?"night":"ridgeway";document.documentElement.dataset.theme=t;if(t==="night"||t==="hivis"||t==="wizard")document.documentElement.dataset.dark=""}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#edf1f6"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Handrail Wizard"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" type="image/png" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -140,7 +141,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <body><div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-3df910";
+const APP_VERSION="2026.12.03-03db5a";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -408,7 +409,16 @@ async function removeRail(id){delete rails[id];delete dirty[id];lsSave();try{db&
 
 /* ================= views ================= */
 const view={mode:"home",rail:null,i:0,sub:null,ret:false};
-function render(){keyHandler=null;const A=$("app");A.innerHTML="";if(view.mode==="wiz"&&rails[view.rail])wizard(A,rails[view.rail]);else{view.mode="home";home(A)}}
+function render(){try{render0()}catch(e){console.error(e);showCrash(e)}}
+function showCrash(e){keyHandler=null;const A=$("app");if(!A)return;A.innerHTML="";
+  const msg=(e&&(e.stack||e.message))||String(e);
+  A.append(el("div",{class:"card"},el("h2",{text:"Something went wrong on this screen"}),
+    el("p",{class:"muted",text:"Your rails are still saved on this device. Try the start page. If it keeps happening, tap Copy error and send it to Matt."}),
+    el("div",{class:"row"},el("button",{type:"button",class:"btn pri",text:"⌂ Start page",onclick:()=>{view.mode="home";view.rail=null;view.sub=null;view.ret=false;render()}}),
+      el("button",{type:"button",class:"btn",text:"Copy error",onclick:()=>{try{navigator.clipboard.writeText("Handrail Wizard "+APP_VERSION+"\n"+navigator.userAgent+"\n"+msg)}catch(x){}}}),
+      el("button",{type:"button",class:"btn",text:"Copy backup of rails",onclick:()=>{try{navigator.clipboard.writeText(localStorage.getItem("handrailWizard.v1")||"{}")}catch(x){}}})),
+    el("pre",{style:"white-space:pre-wrap;font-size:11px;color:var(--muted);max-height:180px;overflow:auto",text:msg})))}
+function render0(){keyHandler=null;const A=$("app");A.innerHTML="";if(view.mode==="wiz"&&rails[view.rail])wizard(A,rails[view.rail]);else{view.mode="home";home(A)}}
 function home(A){
   A.append(el("div",{class:"brand"},el("img",{class:"logo-d",src:"ra-dark.png",alt:"Ridgeway Aluminum"}),el("img",{class:"logo-l",src:"ra-light.png",alt:"Ridgeway Aluminum"}),
     el("div",{class:"t"},el("small",{text:"Ridgeway Aluminum"}),el("h1",{text:"Handrail Wizard"}))));
@@ -418,7 +428,7 @@ function home(A){
   const jobs=Object.keys(by).sort();
   if(!jobs.length)A.append(el("div",{class:"card"},el("p",{class:"muted",style:"margin:0",text:"No rails yet. Tap New rail and answer the questions as you walk up the stair. Swipe a rail left to delete it."})));
   jobs.forEach(j=>{const c=el("section",{class:"card"},el("div",{class:"row",style:"justify-content:space-between"},el("h2",{text:j}),j==="(no job)"?null:sendBtn(j,"btn sm","Send to office")));
-    by[j].sort((a,b)=>(a.name||"").localeCompare(b.name||"")).forEach(r=>{normalize(r);const iss=check(r),fl=flights(r).length;
+    by[j].sort((a,b)=>(a.name||"").localeCompare(b.name||"")).forEach(r=>{let iss,fl;try{normalize(r);iss=check(r);fl=flights(r).length}catch(e){iss=["This rail has a problem: "+e.message];fl=0;console.error(e)}
       const rb=el("button",{type:"button",class:"rl"},el("b",{text:(r.name||"(no stair)")+" · "+(r.both?"LH + RH":r.hand==="LHU"?"LH up":r.hand==="RHU"?"RH up":"?")+(r.kind==="inout"?" · in + out":r.kind==="outside"?" · outside/freehand":"")}),el("span",{class:"chip "+(iss.length?"no":"ok"),text:iss.length?iss.length+" to fix":"ready"}),el("small",{text:fl+" flight"+(fl===1?"":"s")}));
       c.append(swipe(rb,()=>openRail(r),()=>delWithUndo(r)))});
     A.append(c)});
