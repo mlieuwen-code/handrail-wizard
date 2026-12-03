@@ -230,7 +230,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-3c5597";
+const APP_VERSION="2026.12.03-ec2d33";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -450,7 +450,7 @@ function steps(r){
   normalize(r);const w=r.w,s=[];
   s.push({id:"job",sec:"Rail",type:"text",q:"Which job?",ph:"Job name",get:()=>r.job,set:v=>r.job=v,chips:true,done:()=>!!(r.job||"").trim(),sum:()=>r.job||"—"});
   s.push({id:"name",sec:"Rail",type:"text",q:"Which stair?",ph:"e.g. North stair",help:"Whatever the shop will know it by.",get:()=>r.name,set:v=>r.name=v,done:()=>!!(r.name||"").trim(),sum:()=>r.name||"—"});
-  s.push({id:"kind",sec:"Rail",type:"choice",q:"Which rails?",opts:[{v:"inside",label:"Inside only"},{v:"inout",label:"Inside and outside"},{v:"outside",label:"Outside/Freehand",sub:"Measure any rail as its own rail"}],get:()=>r.kind,set:v=>{if(v==="outside"&&r.kind!=="outside"&&!r.free){derive(r);r.free=freeFromRows(r.rows)}r.kind=v;if(v!=="outside")delete r.both},done:()=>!!r.kind,sum:()=>r.kind==="inout"?"Inside and outside":r.kind==="outside"?"Outside/Freehand":r.kind?"Inside only":"—"});
+  s.push({id:"kind",sec:"Rail",type:"choice",q:"What are you measuring?",opts:[{v:"inside",label:"Inside only"},{v:"inout",label:"Inside and outside"},{v:"outside",label:"Outside/Freehand",sub:"Measure any rail as its own rail"}],get:()=>r.kind,set:v=>{if(v==="outside"&&r.kind!=="outside"&&!r.free){derive(r);r.free=freeFromRows(r.rows)}r.kind=v;if(v!=="outside")delete r.both},done:()=>!!r.kind,sum:()=>r.kind==="inout"?"Inside and outside":r.kind==="outside"?"Outside/Freehand":r.kind?"Inside only":"—"});
   s.push({id:"hand",sec:"Rail",type:"choice",q:"Standing at the bottom looking up, which side is the rail on?",opts:[{v:"LHU",label:"Left hand",sub:"LH up"},{v:"RHU",label:"Right hand",sub:"RH up"}].concat(r.kind==="outside"?[{v:"both",label:"Both sides",sub:"LH + RH matching: measure once, get both"}]:[]),cols:2,get:()=>r.both?"both":r.hand,set:v=>{if(v==="both"){r.hand="LHU";r.both=true}else{r.hand=v;delete r.both}},done:()=>!!r.hand,sum:()=>r.both?"LH + RH matching":r.hand||"—"});
   s.push({id:"standoff",sec:"Rail",type:"choice",q:"Standoff, wall to pipe face",help:"Standard is 2 1/8\".",opts:[{v:2.125,label:'2 1/8"',sub:"Standard"},{v:"other",label:"Other"}],cols:2,
     get:()=>r.standoff===2.125?2.125:"other",set:v=>{if(v===2.125)r.standoff=2.125;else{r.standoff=r._so!=null?r._so:null;view.sub="so"}},noAdvance:v=>v==="other",done:()=>r.standoff!=null,sum:()=>frq(r.standoff)});
@@ -715,7 +715,7 @@ function wizard(A,r){
       body.append(el("div",{class:"lbl",text:"Standoff"}),keypad(m.standoff,v=>{if(v==null)delete m.standoff;else m.standoff=v;save(r)},{}));
     }
   }
-  nextBar.append(codesBtn());if(st.type!=="choice"||view.sub||view.ret||st.get()!=null)nextBar.append(nextBtn);else nextBar.append(el("div",{style:"flex:1"}));A.append(nextBar)
+  if(!["job","name","kind"].includes(st.id))nextBar.append(codesBtn());if(st.type!=="choice"||view.sub||view.ret||st.get()!=null)nextBar.append(nextBtn);else nextBar.append(el("div",{style:"flex:1"}));A.append(nextBar)
   upd();
 }
 function seg(opts,cur,on){const s=el("div",{class:"seg",role:"group"});opts.forEach(([v,t])=>s.append(el("button",{type:"button","aria-pressed":String(cur===v),text:t,onclick:()=>on(v)})));return s}
@@ -730,7 +730,7 @@ function reviewView(A,r,S,head){
   if(firstMiss>=0)A.append(el("button",{type:"button",class:"btn",text:"Go to the first blank ›",onclick:()=>{view.i=firstMiss;view.ret=false;render();scrollTo(0,0)}}));
   const list=el("div",{class:"card rv"},el("div",{class:"muted",text:"Tap anything to change it."}));let sec=null;
   S.forEach(s=>{if(s.type==="review")return;if(s.sec!==sec){sec=s.sec;list.append(el("h3",{text:sec}))}
-    const lab=s.lab||(s.code&&s.type==="num"?plPath(s.code)+(s.q.startsWith("Distance")?"":" · "+s.q):s.id==="job"?"Job":s.id==="name"?"Stair":s.id==="hand"?"Hand up":s.id==="kind"?"Rails":s.id==="standoff"?"Standoff":s.q);
+    const lab=s.lab||(s.code&&s.type==="num"?plPath(s.code)+(s.q.startsWith("Distance")?"":" · "+s.q):s.id==="job"?"Job":s.id==="name"?"Stair":s.id==="hand"?"Hand up":s.id==="kind"?"Measuring":s.id==="standoff"?"Standoff":s.q);
     list.append(el("button",{type:"button",class:s.done()?"":"miss",onclick:()=>jump(s.id)},el("span",{text:lab}),el("span",{text:s.sum?s.sum():String(s.get()??"—")})))});
   A.append(list);
   A.append(el("div",{class:"next"},codesBtn(),((r.job||"").trim()?el("div",{style:"display:flex;flex-direction:column;gap:8px;flex:1"},stairBtn(r,"btn","Send this stair"),sendBtn(r.job.trim(),"btn","Send all of "+r.job.trim())):el("button",{type:"button",class:"btn pri",text:"Send to office",disabled:true}))));
