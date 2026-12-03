@@ -230,7 +230,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-ec2d33";
+const APP_VERSION="2026.12.03-4ecece";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -715,7 +715,7 @@ function wizard(A,r){
       body.append(el("div",{class:"lbl",text:"Standoff"}),keypad(m.standoff,v=>{if(v==null)delete m.standoff;else m.standoff=v;save(r)},{}));
     }
   }
-  if(!["job","name","kind"].includes(st.id))nextBar.append(codesBtn());if(st.type!=="choice"||view.sub||view.ret||st.get()!=null)nextBar.append(nextBtn);else nextBar.append(el("div",{style:"flex:1"}));A.append(nextBar)
+  if(!["job","name","kind","hand"].includes(st.id))nextBar.append(codesBtn());if(st.type!=="choice"||view.sub||view.ret||st.get()!=null)nextBar.append(nextBtn);else nextBar.append(el("div",{style:"flex:1"}));A.append(nextBar)
   upd();
 }
 function seg(opts,cur,on){const s=el("div",{class:"seg",role:"group"});opts.forEach(([v,t])=>s.append(el("button",{type:"button","aria-pressed":String(cur===v),text:t,onclick:()=>on(v)})));return s}
