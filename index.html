@@ -213,7 +213,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-26e1e4";
+const APP_VERSION="2026.12.03-382dfc";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -281,6 +281,8 @@ function check(r){
   if(!r.hand)out.push("Pick which hand the rail is on going up.");
   if(!r.kind)out.push("Pick which rails: inside only, inside and outside, or outside/freehand.");
   if(!rows.length){out.push("No bottom start yet.");return out}
+  if(r.kind==="outside")rows.forEach((x,i)=>{if(i===0&&!isEnd(x.from))out.push("The rail has to start at a wall return, bent post, coped post or open end.");
+    else if(i>0&&!allowedNext(x.from).includes(x.to))out.push(pl(x.to)+" can't come right after "+pl(x.from).toLowerCase()+" (leg "+(i+1)+"). Change that leg.")});
   if(!isEnd(rows[rows.length-1].to))out.push("The rail has no top end yet: on the last flight, pick End of rail.");
   rows.forEach((x,i)=>{const L=x.from+" → "+x.to+" (row "+(i+1)+")";
     if(x.from==="bn"&&x.to==="tn"){if(x.len==null)out.push(L+": n-n missing.");if(x.rise==null)out.push(L+": rise missing.");if(x.len!=null&&x.rise!=null&&!(x.rise>0&&x.rise<x.len))out.push(L+": rise must be more than 0 and less than the n-n.")}
@@ -365,20 +367,23 @@ function legHelp(a,z){return isTurn(a)&&isTurn(z)?"Turn to turn. On a switchback
 /* ---------- Outside/Freehand: the crew picks every code themselves ---------- */
 const CODEOPT={g:"Ground under the nose",bn:"Bottom nose",tn:"Top nose",rt:"Turn right",lt:"Turn left",WR:"Wall return · ends",BP:"Bent post · ends",CP:"Coped post · ends",O:"Open end · ends"};
 const ALLCODES=["g","bn","tn","rt","lt","WR","BP","CP","O"];
-function codeOpts(from){const pref={g:["bn"],bn:["tn"],tn:["rt","lt","g"],rt:["rt","lt","g","tn"],lt:["lt","rt","g","tn"]}[from]||["g","rt","lt"];
-  const order=pref.concat(ALLCODES.filter(c=>!pref.includes(c)));return order.map(c=>({v:c,label:pl(c),sub:c+(isEnd(c)?" · ends the rail":"")}))}
+/* what can follow each code (same rules as the Field Sheet) */
+function allowedNext(from){if(isEnd(from))return["g","rt","lt"];if(from==="g")return["bn"];if(from==="bn")return["tn"];if(from==="tn"||isTurn(from))return["rt","lt","g","WR","BP","CP","O"];return[]}
+function codeOpts(from){return allowedNext(from).map(c=>({v:c,label:pl(c),sub:c+(isEnd(c)?" · ends the rail":"")}))}
+/* after a code changes, drop anything that no longer follows the rules */
+function trimFree(F){let f=F.start;for(let i=0;i<F.rows.length;i++){const t=F.rows[i].to;if(!allowedNext(f).includes(t)||(i<F.rows.length-1&&isEnd(t))){F.rows.length=i;break}f=t}}
 function freeFromRows(rows){return{start:rows.length?rows[0].from:null,rows:rows.map(x=>{const o={to:x.to};KEEP.forEach(k=>{if(x[k]!=null)o[k]=x[k]});return o})}}
 function freeSteps(r){
   if(!r.free){derive(r);r.free=freeFromRows(r.rows)}   // old Outside rails measured the guided way start from their chain
   const F=r.free,s=[];
-  s.push({id:"fs",sec:"Bottom",type:"choice",q:"What's at the bottom end?",opts:ENDOPT,cols:2,get:()=>F.start,set:v=>F.start=v,done:()=>!!F.start,sum:()=>F.start?pl(F.start):"—",lab:"Bottom end"});
+  s.push({id:"fs",sec:"Bottom",type:"choice",q:"What's at the bottom end?",opts:ENDOPT,cols:2,get:()=>F.start,set:v=>{F.start=v;trimFree(F)},done:()=>!!F.start,sum:()=>F.start?pl(F.start):"—",lab:"Bottom end"});
   if(!F.start)return s;
   let from=F.start;
   for(let i=0;i<=F.rows.length;i++){
     if(i>0&&isEnd(from))break;
     const row=F.rows[i],a=from,sec="Leg "+(i+1);
-    s.push({id:"fc:"+i,sec,type:"choice",q:"From "+(NAME[a]||a)+", where does the rail go next?",help:"Pick what comes next. Wall return, bent post, coped post or open end finishes the rail.",opts:codeOpts(a),cols:3,
-      get:()=>row?row.to:null,set:v=>{if(!row)F.rows.push({to:v});else row.to=v;if(isEnd(v))F.rows.length=i+1},done:()=>!!row,sum:()=>row?pl(row.to):"—",lab:"Leg "+(i+1)+": after "+(NAME[a]||a)});
+    s.push({id:"fc:"+i,sec,type:"choice",q:"From "+(NAME[a]||a)+", where does the rail go next?",help:allowedNext(a).length===1?"Only one thing can come next here.":"Only what can come next is shown. Wall return, bent post, coped post or open end finishes the rail.",opts:codeOpts(a),cols:3,
+      get:()=>row?row.to:null,set:v=>{if(!row)F.rows.push({to:v});else row.to=v;if(isEnd(v))F.rows.length=i+1;trimFree(F)},done:()=>!!row,sum:()=>row?pl(row.to):"—",lab:"Leg "+(i+1)+": after "+(NAME[a]||a)});
     if(!row)break;
     const z=row.to,L=row;
     if(a==="bn"&&z==="tn"){
@@ -723,7 +728,7 @@ function askReplace(n,info,taken){return new Promise(res=>{if($("repsheet")){res
     el("p",{class:"muted",style:"margin:0 0 12px",text:"There's already a file with this name in Railings › JSON Files"+(when?" (last saved "+when+")":"")+". Replacing it puts the old one in the Drive trash."}),
     el("div",{style:"display:flex;flex-direction:column;gap:8px"},
       el("button",{type:"button",class:"btn pri",text:"Replace it",onclick:()=>done("replace")}),
-      el("button",{type:"button",class:"btn",text:"Save a new copy: “"+alt.replace(/ handrails v3/,"").replace(/\.json$/,"")+"”",onclick:()=>done({rename:alt})}),
+      el("button",{type:"button",class:"btn",text:"Save a new copy: “"+alt.replace(/\.json$/,"")+"”",onclick:()=>done({rename:alt})}),
       el("button",{type:"button",class:"btn ghost",text:"Don't send",onclick:()=>done("cancel")}))));
   document.body.append(sh)})}
 async function sendOut(){if(sending)return;const ob0=obGet();if(!Object.keys(ob0).length||!getPin()||!navigator.onLine)return;
@@ -733,7 +738,7 @@ async function sendOut(){if(sending)return;const ob0=obGet();if(!Object.keys(ob0
   const files=(list&&list.ok&&list.files)||[],taken=new Set(files.map(f=>f.name)),info=Object.fromEntries(files.map(f=>[f.name,f]));
   for(let n of Object.keys(obGet())){let ob=obGet();const json=ob[n];if(json==null)continue;
     const okr=lsj(OKR);
-    if(taken.has(n)&&!okr[n]){
+    if(taken.has(n)&&!okr[n]&&!sentRec()[n]){
       if(document.visibilityState!=="visible")return;                 // ask next time the app is open
       const a=await askReplace(n,info[n],taken);
       if(a==="later")return;
@@ -742,7 +747,7 @@ async function sendOut(){if(sending)return;const ob0=obGet();if(!Object.keys(ob0
       else{okr[n]=1;lss(OKR,okr)}}
     try{const res=await postJson(n,json);
       if(res&&res.ok){const o=obGet();if(o[n]===json){delete o[n];obSet(o)}const al=lsj(ALIAS),orig=al[n]||n;delete al[n];lss(ALIAS,al);const k=lsj(OKR);delete k[n];lss(OKR,k);
-        markSent(orig,json);taken.add(n);setSt("sent "+n+" to the office");toastOk("✓ Sent "+n.replace(/ handrails v3/,"").replace(/\.json$/,"")+" to the office · moved to Sent");
+        markSent(orig,json);taken.add(n);setSt("sent "+n+" to the office");toastOk("✓ Sent "+n.replace(/\.json$/,"")+" to the office");
         if(view.mode==="home"||(view.mode==="wiz"&&steps(rails[view.rail])[view.i].type==="review"))render()}
       else if(res&&res.error==="bad pin"){setPin("");askPin("That PIN didn't work. Check it and try again.",sendOut);return}
       else{setSt("office didn't take "+n+": "+(res&&res.error||"no reply"),"err");return}}
@@ -750,19 +755,26 @@ async function sendOut(){if(sending)return;const ob0=obGet();if(!Object.keys(ob0
   }finally{sending=false}}
 const SENT="handrailWizard.sent";
 const hashStr=t=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return String(h)};
-const jobName=job=>job.replace(/[^\w\- ]+/g,"").trim()+" handrails v3.json";
-const jobJson=job=>JSON.stringify(payload(job),null,1);
+const cleanName=t=>String(t||"").replace(/[\\/:*?"<>|#%{}~&]+/g," ").replace(/\s+/g," ").trim();
+/* one file per stair, named "Job (Stair).json"; two stairs with the same name in a job get "(Stair 2)" */
+function jobFiles(job){const rs=Object.values(rails).filter(r=>r&&(r.job||"").trim()===job).sort((a,b)=>(a.createdAt||"").localeCompare(b.createdAt||"")),seen={};
+  return rs.map(r=>{derive(r);let st=cleanName(r.name)||"No stair";const k=st.toLowerCase();seen[k]=(seen[k]||0)+1;if(seen[k]>1)st+=" "+seen[k];
+    return{name:cleanName(job)+" ("+st+").json",json:JSON.stringify({format:"handrail-capture",version:3,rails:toV3(r)},null,1)}})}
 function markSent(name,json){try{const o=JSON.parse(localStorage.getItem(SENT)||"{}");o[name]={h:hashStr(json),at:Date.now()};localStorage.setItem(SENT,JSON.stringify(o))}catch(e){}}
-function sentWhen(job){try{const o=JSON.parse(localStorage.getItem(SENT)||"{}")[jobName(job)];if(o&&o.at)return new Date(o.at).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}catch(e){}return""}
-function sendState(job){const n=jobName(job),j=jobJson(job);if(obGet()[n]===j)return"wait";try{const o=JSON.parse(localStorage.getItem(SENT)||"{}")[n];if(o&&o.h===hashStr(j))return"sent"}catch(e){}return""}
+function sentRec(){try{return JSON.parse(localStorage.getItem(SENT)||"{}")}catch(e){return{}}}
+function sentWhen(job){const rec=sentRec(),t=Math.max(0,...jobFiles(job).map(f=>(rec[f.name]&&rec[f.name].at)||0));return t?new Date(t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):""}
+function fileSent(f,rec){const o=rec[f.name];return!!(o&&o.h===hashStr(f.json))}
+function sendState(job){const fs=jobFiles(job);if(!fs.length)return"";const ob=obGet(),rec=sentRec();
+  if(fs.some(f=>ob[f.name]===f.json))return"wait";return fs.every(f=>fileSent(f,rec))?"sent":""}
 function sendBtn(job,cls,label){const st=sendState(job);
   return el("button",{type:"button",class:cls+(st==="sent"?" sent":st==="wait"?" wait":" pri"),text:st==="sent"?"✓ Sent to office":st==="wait"?"Waiting for signal…":label,onclick:()=>exportJob(job)})}
 function toastOk(t){document.querySelectorAll(".toast").forEach(x=>x.remove());const d=el("div",{class:"toast ok",role:"status"},t);document.body.append(d);setTimeout(()=>d.remove(),3500)}
 async function exportJob(job){
-  const p=payload(job),bad=Object.values(rails).filter(r=>(r.job||"").trim()===job&&check(r).length).length;
-  const name=job.replace(/[^\w\- ]+/g,"").trim()+" handrails v3.json";
-  const ob=obGet();ob[name]=JSON.stringify(p,null,1);obSet(ob);{const k=lsj(OKR);delete k[name];lss(OKR,k)}
-  if(bad)setSt(bad+" rail(s) still have issues, sending anyway…","err");else setSt("sending…");
+  const fs=jobFiles(job),rec=sentRec(),all=fs.every(f=>fileSent(f,rec));
+  const todo=all?fs:fs.filter(f=>!fileSent(f,rec));              // only stairs that are new or changed; tap again on a sent job to resend all
+  const bad=Object.values(rails).filter(r=>r&&(r.job||"").trim()===job&&check(r).length).length;
+  const ob=obGet(),k=lsj(OKR);todo.forEach(f=>{ob[f.name]=f.json;delete k[f.name]});obSet(ob);lss(OKR,k);
+  if(bad)setSt(bad+" rail(s) still have issues, sending anyway…","err");else setSt("sending "+todo.length+" stair"+(todo.length===1?"":"s")+"…");
   if(!getPin()){askPin(null,sendOut);return}
   if(!navigator.onLine){setSt("no signal: will send when back online","err");render();return}
   await sendOut()}
@@ -792,6 +804,6 @@ async function applyUpdate(){flushAll();lsSave();
 addEventListener("load",()=>setTimeout(()=>checkUpdate(false),1500));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate(false)});
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-window.__t={rails,steps,toV3,derive,normalize,check,blankW,payload};
+window.__t={rails,steps,toV3,derive,normalize,check,blankW,payload,jobFiles};
 })();
 </script></body></html>
