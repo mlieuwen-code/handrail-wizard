@@ -153,8 +153,17 @@ html[data-theme=sun] .q{font-weight:900}
 .gl dl{margin:0}
 .gl dt{font-weight:800;color:var(--accent)}
 .gl dd{margin:0 0 8px}
-.gsheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
-.gpanel{background:var(--bg);width:100%;max-width:560px;max-height:85vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 20px)}
+.gsheet{position:fixed;inset:0;background:rgba(5,14,24,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:shFade .18s ease}
+.gpanel{background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 22px);
+  box-shadow:0 -12px 40px rgba(0,0,0,.35);border-top:4px solid var(--accent);animation:shUp .22s cubic-bezier(.2,.8,.2,1)}
+.gpanel::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:2px auto 12px}
+.gpanel h2{font-size:22px}
+.gpanel .th{background:var(--soft)}
+.gpanel .btn.setrow{background:var(--soft);border-color:transparent;font-size:16px;min-height:52px}
+.gpanel .seth{color:var(--accent)}
+@keyframes shUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes shFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.gsheet,.gpanel{animation:none}}
 .next .btn.codes{flex:0 0 auto;font-size:15px;padding:10px 14px}
 details.card summary{font-weight:700;cursor:pointer}
 .mini{display:flex;flex-direction:column;gap:10px;background:var(--card);border-radius:16px;padding:12px;box-shadow:var(--sh)}
@@ -213,7 +222,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-5b9008";
+const APP_VERSION="2026.12.03-49da6a";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
