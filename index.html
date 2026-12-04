@@ -187,6 +187,22 @@ html[data-theme=sun] .q{font-weight:900}
   .plan{display:none}
   .help{display:none}
 }
+.greet{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 2px -4px}
+.greet b{font:800 20px var(--f);letter-spacing:-.01em}.greet span{color:var(--muted);font-size:13px;font-weight:600}
+.btn.newrail{position:relative;overflow:hidden;min-height:132px}
+.btn.newrail>*:not(.heroart){position:relative;z-index:1}
+.newrail .heroart{position:absolute;right:-8px;bottom:-6px;width:118px;height:88px;color:#fff;pointer-events:none;opacity:.9}
+.newrail small{max-width:170px}
+.btn.newrail:active .heroart{transform:translateY(1px)}
+.tabs .tile{flex-direction:column;gap:0;min-height:66px;padding:6px 4px}
+.tabs .tile .cnt{font:800 26px/1.05 var(--f);background:none;min-width:0;height:auto;padding:0;color:inherit}
+.tabs .tile .tl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.tabs .tile[aria-selected=true]{color:var(--ink);box-shadow:var(--sh),inset 0 -3px 0 var(--accent)}
+.tabs .tile.hot .cnt{background:none;color:var(--accent)}
+.jbar{height:6px;border-radius:3px;background:var(--soft);margin:8px 0 2px;overflow:hidden}
+.jbar i{display:block;height:100%;border-radius:3px;background:var(--accent);min-width:6px}
+.jbar.done i{background:var(--ok)}
+.emptyart{margin-bottom:4px}
 .hhead h1{font-size:25px;white-space:nowrap}
 .hhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px}
 .icbtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:22px;box-shadow:var(--sh);color:var(--ink)}
@@ -280,7 +296,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-430061";
+const APP_VERSION="2026.12.03-9b4afb";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -610,13 +626,18 @@ function showCrash(e){keyHandler=null;const A=$("app");if(!A)return;A.innerHTML=
       el("button",{type:"button",class:"btn",text:"Copy backup of rails",onclick:()=>{try{navigator.clipboard.writeText(localStorage.getItem("handrailWizard.v1")||"{}")}catch(x){}}})),
     el("pre",{style:"white-space:pre-wrap;font-size:11px;color:var(--muted);max-height:180px;overflow:auto",text:msg})))}
 function render0(){keyHandler=null;const A=$("app");A.innerHTML="";if(view.mode==="wiz"&&rails[view.rail])wizard(A,rails[view.rail]);else{view.mode="home";home(A)}}
+const HERO_ART='<svg class="heroart" viewBox="0 0 160 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" opacity=".22"><path d="M10 112h30v-18h22v-18h22v-18h22v-18h22v-18h24"/></g><path d="M14 86L118 22h34" fill="none" stroke="#36a9e1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 86h10" stroke="#36a9e1" stroke-width="5" stroke-linecap="round"/><g fill="#f28c28"><path d="M138 4l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1z" opacity=".95"/><circle cx="122" cy="10" r="2"/><circle cx="154" cy="30" r="1.6"/></g></svg>';
+const EMPTY_ART='<svg viewBox="0 0 160 110" width="150" aria-hidden="true"><path d="M10 102h30v-16h22v-16h22v-16h22v-16h22v-16h22" fill="none" stroke="var(--line)" stroke-width="4" stroke-linejoin="round"/><path d="M16 74L120 14h30" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 8"/><path d="M138 2l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1z" fill="#f28c28"/></svg>';
 function home(A){
   const all=Object.values(rails).filter(Boolean);
   // header: logo + title, settings on the right
   A.append(el("div",{class:"hhead"},el("div",{class:"brand"},el("img",{class:"logo-d",src:"ra-dark.png",alt:"Ridgeway Aluminum"}),el("img",{class:"logo-l",src:"ra-light.png",alt:"Ridgeway Aluminum"}),
       el("div",{class:"t"},el("small",{text:"Ridgeway Aluminum"}),el("h1",{text:"Handrail Wizard"}))),
     el("button",{type:"button",class:"icbtn","aria-label":"Settings",text:"⚙",onclick:openSettings})));
-  A.append(el("button",{type:"button",class:"btn pri newrail",onclick:newRail},el("span",{class:"plus",text:"+"}),el("span",null,el("b",{text:"New Handrail"}),el("small",{text:"Walk the stair bottom up, one question at a time"}))));
+  const now=new Date(),hr=now.getHours();
+  A.append(el("div",{class:"greet"},el("b",{text:hr<12?"Good morning":hr<17?"Good afternoon":"Good evening"}),el("span",{text:now.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})})));
+  const nb=el("button",{type:"button",class:"btn pri newrail",onclick:newRail},el("span",{class:"plus",text:"+"}),el("span",null,el("b",{text:"New Handrail"}),el("small",{text:"Walk the stair bottom up, one question at a time"})));
+  nb.insertAdjacentHTML("beforeend",HERO_ART);A.append(nb);
   const by={};all.forEach(r=>{const j=(r.job||"").trim()||"(no job)";(by[j]=by[j]||[]).push(r)});
   const latest=a=>Math.max(...a.map(r=>Date.parse(r.updatedAt||r.createdAt||0)||0));
   const allJobs=Object.keys(by).sort((a,b)=>latest(by[b])-latest(by[a]));   // most recently worked job first
@@ -624,9 +645,9 @@ function home(A){
   const groups={jobs:allJobs.filter(j=>!stOf(j)),outbox:allJobs.filter(j=>stOf(j)==="wait"),sent:allJobs.filter(j=>stOf(j)==="sent")};
   const tab=view.tab&&groups[view.tab]?view.tab:"jobs";
   if(allJobs.length)A.append(el("div",{class:"tabs",role:"tablist"},[["jobs","Jobs"],["outbox","Outbox"],["sent","Sent"]].map(([k,n])=>
-    el("button",{type:"button",role:"tab","aria-selected":String(tab===k),onclick:()=>{view.tab=k;render()}},n,el("span",{class:"cnt"+(k==="outbox"&&groups.outbox.length?" hot":""),text:String(groups[k].length)})))));
+    el("button",{type:"button",role:"tab",class:"tile t-"+k+(k==="outbox"&&groups.outbox.length?" hot":""),"aria-selected":String(tab===k),onclick:()=>{view.tab=k;render()}},el("span",{class:"cnt",text:String(groups[k].length)}),el("span",{class:"tl",text:n})))));
   const jobs=groups[tab];
-  if(!allJobs.length){A.append(el("div",{class:"empty"},el("div",{class:"big",text:"📐"}),el("b",{text:"No rails yet"}),el("span",{text:"Tap New Handrail to measure your first stair. Finished jobs go to the office with Send to office."})))}
+  if(!allJobs.length){A.append(el("div",{class:"empty"},(()=>{const d=el("div",{class:"emptyart"});d.innerHTML=EMPTY_ART;return d})(),el("b",{text:"No rails yet"}),el("span",{text:"Tap New Handrail to measure your first stair. Finished jobs go to the office with Send to office."})))}
   else if(!jobs.length)A.append(el("div",{class:"empty"},el("b",{text:tab==="jobs"?"Nothing in progress":tab==="outbox"?"Outbox is empty":"Nothing sent yet"}),
     el("span",{text:tab==="jobs"?"Every job has been sent. Tap New Handrail to start another.":tab==="outbox"?"Jobs waiting for signal show here, then send on their own.":"Jobs move here once they reach the office. Change a rail in a sent job and it comes back to Jobs."})));
   if(allJobs.length)A.append(el("div",{class:"listbar"},el("span",{class:"st",id:"st",text:status}),
@@ -642,7 +663,8 @@ function home(A){
     const open=isOpen(j);
     const c=el("section",{class:"card job"+(open?" open":"")},
       el("div",{class:"jobh",role:"button",tabindex:"0","aria-expanded":String(open),onclick:e=>{if(e.target.closest(".jobh .btn"))return;toggleOpen(j);render()}},el("span",{class:"chev",text:"›"}),el("div",{style:"flex:1;min-width:0"},el("h2",{text:j}),el("small",{class:"muted",text:tab==="sent"?"Sent "+sentWhen(j)+" · "+list.length+" rail"+(list.length===1?"":"s"):tab==="outbox"?"Waiting for signal · sends on its own":list.length+" rail"+(list.length===1?"":"s")+" · "+ready+" ready"})),
-        j==="(no job)"?null:sendBtn(j,"btn sm","Send all")),open?rows:null);
+        j==="(no job)"?null:sendBtn(j,"btn sm","Send all")),
+      tab==="jobs"?el("div",{class:"jbar"+(ready===list.length?" done":"")},el("i",{style:"width:"+Math.round(100*ready/list.length)+"%"})):null,open?rows:null);
     A.append(c)});
   if(jobs.length&&tab==="jobs")A.append(el("p",{class:"hint",text:"Swipe a rail left to delete it."}));
   A.append(el("div",{class:"foot"},el("span",{text:"v"+APP_VERSION}),!allJobs.length?el("span",{class:"st",id:"st",text:status}):null));
