@@ -148,6 +148,18 @@ html[data-theme=sun] .q{font-weight:900}
 .bsug{display:flex;flex-direction:column;gap:6px;margin-top:-6px}
 .bsug:empty{display:none}
 .btn.bpick{width:100%;box-shadow:none;background:var(--soft);border-color:transparent;font-size:16px}
+.plan.tapme{cursor:pointer;position:relative}
+.plancap{text-align:center;font-size:12px;font-weight:700;color:var(--accent);padding:2px 0 2px}
+.skpanel{max-height:94vh}
+.skpanel .plan{border:0;box-shadow:none;padding:0;margin-top:8px;background:var(--soft)}
+.skpanel .plan svg{height:68vh}
+.card.photos{gap:10px}.ph3{margin:0;font:700 17px var(--f)}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pgrid:empty{display:none}
+.pth{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--soft)}
+.pth img{width:100%;height:100%;object-fit:cover;display:block}
+.pth .pdel{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:15px;border:0;background:rgba(0,0,0,.6);color:#fff;font-weight:800}
+.pth .pst{position:absolute;left:4px;bottom:4px;font:700 11px var(--f);color:#fff;background:rgba(0,0,0,.55);border-radius:8px;padding:2px 6px}.pth .pst:empty{display:none}
+.btn.padd{width:100%;background:var(--soft);border-color:transparent;box-shadow:none}
 .hhead h1{font-size:25px;white-space:nowrap}
 .hhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px}
 .icbtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:22px;box-shadow:var(--sh);color:var(--ink)}
@@ -240,7 +252,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-c2c61a";
+const APP_VERSION="2026.12.03-5a06b0";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -322,7 +334,20 @@ function check(r){
   if(r.kind==="inout")Object.entries(r.out||{}).forEach(([f,o])=>{if(o.mode==="obstruction"&&o.botLen==null&&o.topLen==null)out.push("Outside flight "+f+": enter an end distance or set it back to standard.")});
   return out;
 }
-function warnings(r){const out=[],fl=[];r.rows.forEach(x=>{if(x.from==="bn"&&x.to==="tn"&&x.len>0&&x.rise>0&&x.rise<x.len)fl.push(Math.asin(x.rise/x.len)*180/Math.PI)});
+/* "that number looks wrong": soft warnings for likely typos (never block sending) */
+function sanityRow(x){if(!x)return null;const L=x.len;
+  if(x.from==="g"&&x.to==="bn"){if(L!=null&&(L>10||L<3))return"Bottom tread height is "+frq(L)+". Most are 6\u20138\". Check it.";return null}
+  if(x.from==="bn"&&x.to==="tn"){if(L>0&&x.rise>0&&x.rise<L){const a=Math.asin(x.rise/L)*180/Math.PI;if(a<25||a>45)return"That flight works out to "+a.toFixed(0)+"\u00b0. Stairs are usually 30\u201338\u00b0. Check the n-n and rise."}
+    if(L!=null&&L>400)return"n-n of "+frq(L)+" is over 33 ft. Check it.";return null}
+  if(L==null)return null;
+  if(isTurn(x.from)&&isTurn(x.to)&&L>24)return"Turn to turn is "+frq(L)+". It's usually the wall thickness (6\u201312\"). Check it.";
+  if(L>240)return frq(L)+" is over 20 ft. Check it.";
+  if(L<-24)return"A minus of "+frq(L)+" is a lot. Check it.";
+  return null}
+function standoffWarn(v){return v!=null&&(v>6||v<1)?"A standoff of "+frq(v)+" is unusual. Standard is 2 1/8\". Check it.":null}
+function warnings(r){const out=[],fl=[];
+  r.rows.forEach((x,i)=>{const m=sanityRow(x);if(m)out.push(plPath(x.from+" → "+x.to)+" (leg "+(i+1)+"): "+m)});
+  {const m=standoffWarn(r.standoff);if(m)out.push(m)}r.rows.forEach(x=>{if(x.from==="bn"&&x.to==="tn"&&x.len>0&&x.rise>0&&x.rise<x.len)fl.push(Math.asin(x.rise/x.len)*180/Math.PI)});
   if(fl.length>=3){const s=fl.slice().sort((a,b)=>a-b),med=s[Math.floor(s.length/2)];fl.forEach((a,i)=>{if(Math.abs(a-med)>=.75)out.push("Flight "+(i+1)+" slopes "+a.toFixed(1)+"°, the others about "+med.toFixed(1)+"°. Check its n-n and rise.")})}return out}
 function postOut(m,o){const mount=m.mount||"top";if(mount!=="top")o.mount=mount;
   if(mount==="top"){if(m.plateAlong)o.plateAlong=m.plateAlong;if(m.plateCross)o.plateCross=m.plateCross}
@@ -344,24 +369,46 @@ function toV3(r){
 function payload(job){const rs=Object.values(rails).filter(r=>(r.job||"").trim()===job);rs.forEach(derive);return{format:"handrail-capture",version:3,rails:rs.flatMap(toV3)}}
 
 /* ================= plan sketch ================= */
-function plan(r,hl,big){
+function plan(r,hl,big,labels){
   const rows=r.rows,box=el("div",{class:"plan"+(big?" big":"")});if(!rows.length)return null;
   const NS="http://www.w3.org/2000/svg",S=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
-  let x=0,y=0,th=90;const segs=[],pts=[{x,y,c:rows[0].from}];
+  const minL=labels?40:16;     // the big view widens short legs so their numbers fit
+  const geo=th0=>{let x=0,y=0,th=th0;const segs=[],pts=[{x,y,c:rows[0].from}];
   rows.forEach((w,i)=>{const fl=w.from==="bn"&&w.to==="tn";let L,dash=false;
     if(fl){L=(w.len!=null&&w.rise!=null&&w.rise<w.len)?Math.sqrt(w.len*w.len-w.rise*w.rise):(w.len!=null?w.len*.8:110);if(w.len==null||w.rise==null)dash=true}
     else if(w.from==="g"&&w.to==="bn")L=0;else if(w.len==null){L=24;dash=true}else L=w.len;
-    if(!fl&&L!==0&&Math.abs(L)<16)L=Math.sign(L)*16;
+    if(!fl&&L!==0&&Math.abs(L)<minL)L=Math.sign(L)*minL;
     const a=th*Math.PI/180,nx=x+L*Math.cos(a),ny=y+L*Math.sin(a);
-    if(L!==0||i===hl)segs.push({x1:x,y1:y,x2:nx,y2:ny,fl,dash,i});x=nx;y=ny;
-    if(isTurn(w.to)){const ang=w.angle==null?90:w.angle;th+=w.to==="rt"?-ang:ang}pts.push({x,y,c:w.to})});
+    if(L!==0||i===hl||(labels&&w.from==="g"&&w.to==="bn"))segs.push({x1:x,y1:y,x2:nx,y2:ny,fl,dash,i,w,th});x=nx;y=ny;
+    if(isTurn(w.to)){const ang=w.angle==null?90:w.angle;th+=w.to==="rt"?-ang:ang}pts.push({x,y,c:w.to})});return{segs,pts}};
+  let {segs,pts}=geo(90);
+  if(labels){const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);if(Math.max(...xs)-Math.min(...xs)>Math.max(...ys)-Math.min(...ys))({segs,pts}=geo(0))}   // stand it upright on a phone
   const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-  const span=Math.max(x1-x0,y1-y0,60),pad=span*.14;x0-=pad;x1+=pad;y0-=pad;y1+=pad;const k=span/300;
+  const span=Math.max(x1-x0,y1-y0,60),pad=span*(labels?.3:.14);x0-=pad;x1+=pad;y0-=pad;y1+=pad;const k=span/300;
   const svg=S("svg",{viewBox:x0+" "+(-y1)+" "+(x1-x0)+" "+(y1-y0),preserveAspectRatio:"xMidYMid meet",role:"img","aria-label":"Plan of the rail"});
   segs.forEach(g=>{const on=g.i===hl;svg.append(S("line",{x1:g.x1,y1:-g.y1,x2:g.x2,y2:-g.y2,stroke:on?"var(--accent)":g.fl?"var(--blue)":"var(--ink)","stroke-width":on?7:g.fl?5:2.5,"stroke-linecap":"round","stroke-dasharray":g.dash&&!on?"6 5":"","vector-effect":"non-scaling-stroke",opacity:hl!=null&&!on?.55:1}));
     if(on&&g.x1===g.x2&&g.y1===g.y2)svg.append(S("circle",{cx:g.x1,cy:-g.y1,r:7*k,fill:"var(--accent)"}))});
-  pts.forEach(p=>{const e=isEnd(p.c),t=isTurn(p.c);if(!e&&!t)return;svg.append(S("circle",{cx:p.x,cy:-p.y,r:(e?4.5:3)*k,fill:e?"var(--accent)":"var(--ink)"}));
-    const tx=S("text",{x:p.x+6*k,y:-p.y-6*k,"font-size":12*k,fill:e?"var(--accent)":"var(--muted)","font-weight":700});tx.textContent=p.c;svg.append(tx)});
+  const cx=pts.reduce((a,p)=>a+p.x,0)/pts.length,cy=pts.reduce((a,p)=>a+p.y,0)/pts.length;
+  pts.forEach((p,pi)=>{const e=isEnd(p.c),t=isTurn(p.c);if(!e&&!t)return;svg.append(S("circle",{cx:p.x,cy:-p.y,r:(e?4.5:3)*k,fill:e?"var(--accent)":"var(--ink)"}));
+    if(labels&&!e)return;                        // the big view names the two ends; the corners speak for themselves
+    let ox=6*k,oy=6*k,anc=labels?"middle":"start";if(labels){const dx=p.x-cx,dy=p.y-cy,d=Math.hypot(dx,dy)||1;ox=dx/d*16*k;oy=dy/d*16*k;
+      const a0=pts[0],a1=pts[pts.length-1];if(Math.hypot(a0.x-a1.x,a0.y-a1.y)<90*k){const left=pi===0?a0.x<=a1.x:a1.x<a0.x;ox=(left?-6:6)*k;oy=-16*k;anc=left?"end":"start"}}   // ends close together: one each side
+    const tx=S("text",{x:p.x+ox,y:-(p.y+oy),"font-size":(labels?10:12)*k,fill:e?"var(--accent)":"var(--muted)","font-weight":800,"text-anchor":anc,"dominant-baseline":labels?"middle":"auto",stroke:labels?"var(--soft)":"none","stroke-width":3*k,"paint-order":"stroke"});
+    tx.textContent=labels?(pi===0?"Start: ":"End: ")+pl(p.c):p.c;svg.append(tx)});
+  if(labels)segs.forEach(g=>{const w=g.w;let t;
+    if(g.fl)t=(w.len!=null?"n-n "+frq(w.len):"n-n ?")+"  rise "+(w.rise!=null?frq(w.rise):"?");
+    else if(w.from==="g"&&w.to==="bn")t="tread "+(w.len!=null?frq(w.len):"?");
+    else t=w.len!=null?frq(w.len):(w.from==="WR"||w.to==="WR")?"(blank)":"?";
+    if(isTurn(w.to)&&w.angle!=null)t+="  · "+w.angle+"°";
+    // put the label on the outside of its leg, running along the line
+    const a=g.th*Math.PI/180;let nx=-Math.sin(a),ny=Math.cos(a);const mx0=(g.x1+g.x2)/2,my0=(g.y1+g.y2)/2;
+    if((mx0-cx)*nx+(my0-cy)*ny<0){nx=-nx;ny=-ny}
+    if(w.from==="g"&&w.to==="bn"){nx=-nx;ny=-ny}          // tread height goes on the inside so it doesn't sit on the flight's label
+    const off=(g.x1===g.x2&&g.y1===g.y2?18:12)*k,mx=mx0+nx*off,my=my0+ny*off;
+    let deg=-g.th;deg=((deg%360)+360)%360;if(deg>90&&deg<270)deg-=180;
+    const warn=sanityRow(w);
+    const tx=S("text",{x:mx,y:-my,"font-size":10*k,"text-anchor":"middle","dominant-baseline":"middle","font-weight":800,transform:g.x1===g.x2&&g.y1===g.y2?"":"rotate("+deg+" "+mx+" "+(-my)+")",fill:warn?"var(--warn)":g.fl?"var(--blue)":"var(--ink)",stroke:"var(--soft)","stroke-width":3*k,"paint-order":"stroke"});
+    tx.textContent=(warn?"⚠ ":"")+t;svg.append(tx)});
   box.append(svg);return box;
 }
 
@@ -689,6 +736,51 @@ function boardPicker(onPick){if($("bsheet"))return;const close=()=>sh.remove();
     el("div",{style:"margin:10px 0"},q),L));
   document.body.append(sh);draw();setTimeout(()=>q.focus(),60);
   boardJobs().then(()=>{if(document.body.contains(L))draw()}).catch(()=>draw(boardCached()?"Couldn't reach the board, showing the last copy.":"Couldn't reach the Crew Board. Type the job name instead."))}
+/* ---------- Photos: kept on the tablet (IndexedDB), sent beside the stair's JSON as "Job (Stair) photo 1.jpg" ---------- */
+const PHOTOS_OK=typeof indexedDB!=="undefined";
+let pdb=null;
+function photoDB(){if(pdb)return pdb;pdb=new Promise((ok,no)=>{const q=indexedDB.open("handrailWizardPhotos",1);q.onupgradeneeded=()=>{const st=q.result.createObjectStore("photos",{keyPath:"id"});st.createIndex("rail","railId")};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});return pdb}
+async function ptx(mode,fn){const d=await photoDB();return new Promise((ok,no)=>{const t=d.transaction("photos",mode),st=t.objectStore("photos");let out;Promise.resolve(fn(st)).then(v=>out=v);t.oncomplete=()=>ok(out);t.onerror=()=>no(t.error)})}
+const preq=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+async function photosOf(railId){if(!PHOTOS_OK)return[];try{const all=await ptx("readonly",st=>preq(st.index("rail").getAll(railId)));return(all||[]).sort((a,b)=>a.at-b.at)}catch(e){return[]}}
+async function allPhotos(){if(!PHOTOS_OK)return[];try{return await ptx("readonly",st=>preq(st.getAll()))}catch(e){return[]}}
+async function putPhoto(p){return ptx("readwrite",st=>preq(st.put(p)))}
+async function delPhoto(id){return ptx("readwrite",st=>preq(st.delete(id)))}
+/* shrink to 1600 px on the long side, JPEG 75% (a phone photo of a few MB becomes ~250 KB) */
+async function shrinkPhoto(file){const url=URL.createObjectURL(file);try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+  const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.round(img.naturalWidth*k),h=Math.round(img.naturalHeight*k);
+  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);return c.toDataURL("image/jpeg",.75)}finally{URL.revokeObjectURL(url)}}
+function photoName(r,k){const f=jobFiles((r.job||"").trim()).find(x=>x.id===r.id);const base=f?f.name.replace(/\.json$/,""):cleanName(r.job)+" ("+(cleanName(r.name)||"No stair")+")";return base+" photo "+k+".jpg"}
+/* mark a stair's photos to go with its next send */
+async function queuePhotos(railIds){if(!PHOTOS_OK)return;for(const id of railIds){const ps=await photosOf(id);for(const p of ps)if(!p.sentName||p.dirty){p.queued=true;await putPhoto(p)}}}
+let sendingPhotos=false;
+async function sendPhotos(){if(!PHOTOS_OK||sendingPhotos||!getPin()||navigator.onLine===false)return;sendingPhotos=true;
+  try{const all=(await allPhotos()).filter(p=>p.queued);let n=0;
+    for(const p of all){const r=rails[p.railId];if(!r){continue}
+      const ps=await photosOf(r.id),k=ps.findIndex(x=>x.id===p.id)+1,name=photoName(r,k);
+      let res;try{const q=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"savephoto",pin:getPin(),name,b64:p.data.split(",")[1]})});res=await q.json()}
+      catch(e){setSt("no signal: photos waiting to send","err");return}
+      if(res&&res.ok){p.queued=false;p.dirty=false;p.sentName=name;await putPhoto(p);n++}
+      else if(res&&res.error==="bad pin"){setPin("");return}
+      else setSt("office didn't take "+name+": "+(res&&res.error||"no reply"),"err")}
+    if(n){toastOk("✓ Sent "+n+" photo"+(n===1?"":"s")+" to the office");if(view.mode==="wiz")render()}}
+  finally{sendingPhotos=false}}
+/* the Photos card on the review screen */
+function photoCard(r){const card=el("div",{class:"card photos"},el("div",{class:"row",style:"justify-content:space-between"},el("h3",{class:"ph3",text:"Photos"}),el("span",{class:"muted",style:"font-size:13px",text:"Sent with this stair"})));
+  if(!PHOTOS_OK){card.append(el("p",{class:"muted",text:"Photos aren't available in this browser."}));return card}
+  const grid=el("div",{class:"pgrid"}),inp=el("input",{type:"file",accept:"image/*",multiple:true,hidden:true,onchange:async()=>{const files=[...inp.files];inp.value="";
+      for(const f of files){try{const data=await shrinkPhoto(f);await putPhoto({id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),railId:r.id,data,at:Date.now()})}catch(e){setSt("couldn't add that photo","err")}}
+      r.updatedAt=new Date().toISOString();save(r);draw()}});
+  const add=el("button",{type:"button",class:"btn padd",text:"📷 Add photo",onclick:()=>inp.click()});
+  const draw=async()=>{const ps=await photosOf(r.id);grid.innerHTML="";
+    ps.forEach((p,i)=>grid.append(el("div",{class:"pth"},el("img",{src:p.data,alt:"Photo "+(i+1),onclick:()=>openPhoto(p)}),
+      el("span",{class:"pst",text:p.queued?"waiting":p.sentName?"✓ sent":""}),
+      el("button",{type:"button",class:"pdel","aria-label":"Remove photo "+(i+1),text:"✕",onclick:async()=>{await delPhoto(p.id);draw()}}))));
+    add.textContent=ps.length?"📷 Add another photo":"📷 Add photo"};
+  card.append(grid,add,inp);draw();return card}
+function openPhoto(p){const sh=el("div",{id:"phsheet",class:"gsheet",onclick:()=>sh.remove()},el("div",{class:"gpanel"},el("img",{src:p.data,style:"width:100%;border-radius:12px;display:block",alt:"Photo"}),el("p",{class:"muted",style:"text-align:center;margin:8px 0 0",text:"Tap to close"})));document.body.append(sh)}
+/* tidy: photos whose stair was deleted (and not undone) go after a day */
+async function tidyPhotos(){if(!PHOTOS_OK)return;try{const all=await allPhotos(),day=864e5;for(const p of all)if(!rails[p.railId]&&Date.now()-p.at>day)await delPhoto(p.id)}catch(e){}}
 function goHome(){const r=rails[view.rail];if(r&&(r.job||"").trim()){const o=lsj(OPEN_KEY);o[r.job.trim()]=1;lss(OPEN_KEY,o)}if(r){if(!(r.name||"").trim()&&!(r.w&&r.w.start&&r.w.start.end)){removeRail(r.id)}else save(r)}keyHandler=null;view.mode="home";view.rail=null;view.sub=null;view.ret=false;render();scrollTo(0,0)}
 function goBack(){const r=rails[view.rail];if(view.sub){view.sub=null;render();return}if(view.i===0){view.mode="home";save(r);render();return}view.i--;view.ret=false;render();scrollTo(0,0)}
 function jump(id,fwd){const r=rails[view.rail],S=steps(r),i=S.findIndex(s=>s.id===id);if(i>=0){view.i=i;view.ret=!fwd;view.sub=null;render();scrollTo(0,0)}}
@@ -709,7 +801,7 @@ function wizard(A,r){
   const body=el("div",{style:"display:flex;flex-direction:column;gap:12px"});A.append(body);
   const nextBar=el("div",{class:"next"});
   const nextBtn=el("button",{type:"button",class:"btn pri",text:view.ret?"Back to review":"Next ›",onclick:goNext});
-  const upd=()=>{const blank=st.type==="num"&&st.get()==null;nextBtn.textContent=view.ret?"Back to review":blank?(st.skip?"Leave blank ›":"Skip for now ›"):"Next ›";const wv=st.warn&&st.warn();const wb=$("wb");if(wb){wb.hidden=!wv;wb.textContent=wv||""}};
+  const upd=()=>{const blank=st.type==="num"&&st.get()==null;nextBtn.textContent=view.ret?"Back to review":blank?(st.skip?"Leave blank ›":"Skip for now ›"):"Next ›";const wv=(st.warn&&st.warn())||(st.id==="standoff"?standoffWarn(r.standoff):null)||(st.type==="num"&&hl>=0?(derive(r),sanityRow(r.rows[hl])):null);const wb=$("wb");if(wb){wb.hidden=!wv;wb.textContent=wv||""}};
 
   if(st.type==="text"){
     const inp=el("input",{type:"text",value:st.get()||"",placeholder:st.id==="job"?"Search or type a job":st.ph,autocomplete:"off",oninput:e=>{st.set(e.target.value);save(r);if(st.id==="job")drawBoard()}});body.append(inp);
@@ -729,7 +821,7 @@ function wizard(A,r){
     setTimeout(()=>inp.focus(),50);
   }
   if(st.type==="choice"){
-    if(view.sub==="so"){body.append(keypad(r.standoff,v=>{r.standoff=v;r._so=v;save(r);upd()},{}));}
+    if(view.sub==="so"){body.append(el("div",{id:"wb",class:"warn",hidden:true}));body.append(keypad(r.standoff,v=>{r.standoff=v;r._so=v;save(r);upd()},{}));}
     else{const g=el("div",{class:"opts"+(st.cols?" g"+st.cols:"")}),cur=st.get();
       st.opts.forEach(o=>g.append(el("button",{type:"button",class:"opt","aria-pressed":String(cur===o.v),onclick:()=>{const go=()=>{st.set(o.v);save(r);if(st.noAdvance&&st.noAdvance(o.v)){render();return}goNext()};const w=st.confirm&&o.v!==cur&&st.confirm(o.v);if(w)confirmBreak(w,go);else go()}},el("b",{text:o.label}),o.sub?el("small",{text:o.sub}):null)));
       body.append(g);
@@ -765,9 +857,15 @@ function wizard(A,r){
 }
 function seg(opts,cur,on){const s=el("div",{class:"seg",role:"group"});opts.forEach(([v,t])=>s.append(el("button",{type:"button","aria-pressed":String(cur===v),text:t,onclick:()=>on(v)})));return s}
 
+function openSketch(r){if($("sksheet"))return;derive(r);const close=()=>sh.remove();
+  const big=plan(r,null,true,true);
+  const sh=el("div",{id:"sksheet",class:"gsheet",onclick:e=>{if(e.target===sh)close()}},el("div",{class:"gpanel skpanel",role:"dialog","aria-label":"Sketch of the rail"},
+    el("div",{class:"row",style:"justify-content:space-between"},el("h2",{text:(r.name||"Stair")+(r.hand?" · "+(r.hand==="LHU"?"LH up":"RH up"):"")}),el("button",{type:"button",class:"btn sm",text:"Close",onclick:close})),
+    big,el("p",{class:"muted",style:"margin:6px 0 0;font-size:13px",text:"Blue = flights (n-n and rise). Orange dots = ends. ⚠ = a number worth checking. Seen from above, bottom of the stair at the start."})));
+  document.body.append(sh)}
 function reviewView(A,r,S,head){
   head.append(el("h2",{class:"q",text:(r.job||"")+(r.name?" · "+r.name:"")}));A.append(head);
-  const p=plan(r,null,true);if(p)A.append(p);
+  const p=plan(r,null,true);if(p){p.classList.add("tapme");p.setAttribute("role","button");p.addEventListener("click",()=>openSketch(r));p.append(el("div",{class:"plancap",text:"⤢ Tap to see it big, with every measurement"}));A.append(p)}
   const iss=check(r),ws=warnings(r);
   A.append(iss.length?el("div",{class:"bad"},el("b",{text:"To fix before export"}),el("ul",null,iss.map(t=>el("li",{text:t})))):el("div",{class:"good",text:"Ready to export"}));
   if(ws.length)A.append(el("div",{class:"warn"},el("b",{text:"Check (won't stop export)"}),el("ul",null,ws.map(t=>el("li",{text:t})))));
@@ -777,6 +875,7 @@ function reviewView(A,r,S,head){
   S.forEach(s=>{if(s.type==="review")return;if(s.sec!==sec){sec=s.sec;list.append(el("h3",{text:sec}))}
     const lab=s.lab||(s.code&&s.type==="num"?plPath(s.code)+(s.q.startsWith("Distance")?"":" · "+s.q):s.id==="job"?"Job":s.id==="name"?"Stair":s.id==="hand"?"Hand up":s.id==="kind"?"Measuring":s.id==="standoff"?"Standoff":s.q);
     list.append(el("button",{type:"button",class:s.done()?"":"miss",onclick:()=>jump(s.id)},el("span",{text:lab}),el("span",{text:s.sum?s.sum():String(s.get()??"—")})))});
+  A.append(photoCard(r));
   A.append(list);
   A.append(el("div",{class:"next"},codesBtn(),((r.job||"").trim()?el("div",{style:"display:flex;flex-direction:column;gap:8px;flex:1"},stairBtn(r,"btn","Send this stair"),sendBtn(r.job.trim(),"btn","Send all of "+r.job.trim())):el("button",{type:"button",class:"btn pri",text:"Send to office",disabled:true}))));
   A.append(el("div",{class:"row"},el("span",{class:"st",id:"st",text:status}),el("button",{type:"button",class:"btn sm ghost",text:"Share file",onclick:()=>shareJob(r.job.trim())}),el("button",{type:"button",class:"btn sm ghost",text:"Copy JSON",onclick:()=>copyJob(r.job.trim())})));
@@ -824,7 +923,8 @@ function askReplace(n,info,taken){return new Promise(res=>{if($("repsheet")){res
       el("button",{type:"button",class:"btn",text:"Save a new copy: “"+alt.replace(/\.json$/,"")+"”",onclick:()=>done({rename:alt})}),
       el("button",{type:"button",class:"btn ghost",text:"Don't send",onclick:()=>done("cancel")}))));
   document.body.append(sh)})}
-async function sendOut(){if(sending)return;const ob0=obGet();if(!Object.keys(ob0).length||!getPin()||!navigator.onLine)return;
+async function sendOut(){await sendJson();await sendPhotos()}
+async function sendJson(){if(sending)return;const ob0=obGet();if(!Object.keys(ob0).length||!getPin()||!navigator.onLine)return;
   sending=true;try{
   let list;try{list=await listOffice()}catch(e){setSt("no signal: "+Object.keys(ob0).length+" file(s) waiting to send","err");return}
   if(list&&list.error==="bad pin"){setPin("");askPin("That PIN didn't work. Check it and try again.",sendOut);return}
@@ -877,11 +977,11 @@ async function queueSend(files,label,bad){
   if(!navigator.onLine){setSt("no signal: will send when back online","err");render();return}
   await sendOut()}
 /* Send all: the whole job together in one JSON file */
-async function exportJob(job){const bad=Object.values(rails).filter(r=>r&&(r.job||"").trim()===job&&check(r).length).length;
+async function exportJob(job){await queuePhotos(Object.values(rails).filter(r=>r&&(r.job||"").trim()===job).map(r=>r.id));const bad=Object.values(rails).filter(r=>r&&(r.job||"").trim()===job&&check(r).length).length;
   await queueSend([jobFile(job)],job,bad)}
 /* Send one stair: "Job (Stair).json" */
 async function exportStair(r){const job=(r.job||"").trim();if(!job){setSt("give the rail a job name first","err");return}
-  const f=jobFiles(job).find(x=>x.id===r.id);if(!f)return;await queueSend([f],r.name||"stair",check(r).length?1:0)}
+  const f=jobFiles(job).find(x=>x.id===r.id);if(!f)return;await queuePhotos([r.id]);await queueSend([f],r.name||"stair",check(r).length?1:0)}
 addEventListener("online",()=>sendOut());
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")sendOut()});
 addEventListener("load",()=>setTimeout(sendOut,2500));
@@ -890,6 +990,7 @@ async function copyJob(job){try{await navigator.clipboard.writeText(JSON.stringi
 /* ================= boot ================= */
 lsLoad();Object.values(rails).forEach(r=>{if(!r.w)r.w=blankW()});render();
 setSt("saved on this phone");
+setTimeout(tidyPhotos,5000);
 /* ---------- updater: compares this copy with version.json on GitHub ---------- */
 let updShown=false;
 async function checkUpdate(manual){
@@ -908,6 +1009,6 @@ async function applyUpdate(){flushAll();lsSave();
 addEventListener("load",()=>setTimeout(()=>checkUpdate(false),1500));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate(false)});
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-window.__t={rails,steps,toV3,derive,normalize,check,blankW,payload,jobFiles};
+window.__t={rails,steps,toV3,derive,normalize,check,blankW,payload,jobFiles,putPhoto,photosOf,sendPhotos,queuePhotos};
 })();
 </script></body></html>
