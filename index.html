@@ -240,7 +240,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-ee6e30";
+const APP_VERSION="2026.12.03-c2c61a";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -843,12 +843,12 @@ async function sendOut(){if(sending)return;const ob0=obGet();if(!Object.keys(ob0
         markSent(orig,json);taken.add(n);setSt("sent "+n+" to the office");toastOk("✓ Sent "+n.replace(/\.json$/,"")+" to the office");
         if(view.mode==="home"||(view.mode==="wiz"&&steps(rails[view.rail])[view.i].type==="review"))render()}
       else if(res&&res.error==="bad pin"){setPin("");askPin("That PIN didn't work. Check it and try again.",sendOut);return}
-      else{setSt("office didn't take "+n+": "+(res&&res.error||"no reply"),"err");return}}
+      else{setSt("office didn't take "+n+": "+(res&&res.error||"no reply")+" (other files still sending)","err");continue}}
     catch(e){setSt("no signal: "+Object.keys(obGet()).length+" file(s) waiting to send","err");return}}
   }finally{sending=false}}
 const SENT="handrailWizard.sent";
 const hashStr=t=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return String(h)};
-const cleanName=t=>String(t||"").replace(/[\\/:*?"<>|#%{}~&]+/g," ").replace(/\s+/g," ").trim();
+const cleanName=t=>String(t||"").replace(/[\\/:*?"<>|#%{}~&]+/g," ").replace(/\s+/g," ").trim().slice(0,70).trim();
 /* one file per stair, named "Job (Stair).json"; two stairs with the same name in a job get "(Stair 2)" */
 function jobFiles(job){const rs=Object.values(rails).filter(r=>r&&(r.job||"").trim()===job).sort((a,b)=>(a.createdAt||"").localeCompare(b.createdAt||"")),seen={};
   return rs.map(r=>{derive(r);let st=cleanName(r.name)||"No stair";const k=st.toLowerCase();seen[k]=(seen[k]||0)+1;if(seen[k]>1)st+=" "+seen[k];
