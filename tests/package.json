@@ -1,0 +1,1 @@
+{"private":true,"description":"Handrail Wizard tests (jsdom). Not part of the app.","devDependencies":{"jsdom":"*","fake-indexeddb":"*"}}

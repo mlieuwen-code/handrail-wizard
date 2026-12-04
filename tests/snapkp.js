@@ -1,0 +1,6 @@
+const {JSDOM,VirtualConsole}=require("jsdom");const fs=require("fs");
+const R={r1:{id:"r1",job:"Astoria",name:"North stair",hand:"LHU",kind:"inside",standoff:2.125,out:{},w:{start:{end:"WR",turn:90,legs:[{len:12},{len:6.5}]},pipes:[{riser:7,nn:120,rise:null,mids:[],after:null,land:{legs:[]}}],end:{turn:null,code:null,legs:[]}}}};
+const dom=new JSDOM(fs.readFileSync(require("path").join(__dirname,"../index.html"),"utf8"),{url:"https://x.test/",runScripts:"dangerously",pretendToBeVisual:true,virtualConsole:new VirtualConsole(),beforeParse(w){w.matchMedia=()=>({matches:false,addEventListener(){}});w.sessionStorage.setItem("hwSplashSeen","1");w.localStorage.setItem("handrailWizard.openJobs",'{"Astoria":1}');w.localStorage.setItem("handrailWizard.v1",JSON.stringify(R))}});
+const w=dom.window;w.scrollTo=()=>{};
+setTimeout(()=>{w.document.querySelector("button.rl").click();const kp=t=>[...w.document.querySelectorAll(".kp button")].find(b=>b.textContent===t).click();kp("6");kp("8");
+ const sp=w.document.getElementById("hw-splash");if(sp)sp.remove();fs.writeFileSync("/tmp/hw-kp.html","<!DOCTYPE html>"+w.document.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g,"").replace("</head>","<style>*{animation:none!important}</style></head>"))},400)
