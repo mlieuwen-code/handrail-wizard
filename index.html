@@ -163,6 +163,30 @@ html[data-theme=sun] .q{font-weight:900}
 .btn.noobs{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;background:var(--card);border:2px dashed var(--accent);color:var(--ink);box-shadow:none}
 .btn.noobs b{font-size:19px}.btn.noobs small{font-size:13px;color:var(--muted);font-weight:500}
 .btn.noobs.on{border-style:solid;background:color-mix(in srgb,var(--accent) 10%,var(--card))}
+/* phones: number pad, fractions and Next all fit on one screen without scrolling */
+@media (max-width:600px){
+  .plan svg{height:96px}.plan{padding:4px}
+  .disp{min-height:58px;font-size:36px;padding:6px}
+  .kp{gap:6px}.kp button{min-height:50px;font-size:25px}
+  .fr{grid-template-columns:repeat(8,1fr);gap:4px}
+  .fr button{min-height:42px;font-size:12.5px;padding:0;border-radius:10px;letter-spacing:-.02em}
+  .fr button.frnone{font-size:11px}
+  .lbl{font-size:11px}
+  .help{margin-top:2px;font-size:15px}
+  .q{font-size:25px}
+}
+@media (max-width:600px) and (max-height:760px){
+  .plan svg{height:64px}
+  .disp{min-height:46px;font-size:30px;padding:4px}
+  .kp{gap:5px}.kp button{min-height:42px;font-size:22px}
+  .fr button{min-height:36px}
+  .help{font-size:13px}
+  .q{font-size:22px}
+}
+@media (max-width:600px) and (max-height:700px){
+  .plan{display:none}
+  .help{display:none}
+}
 .hhead h1{font-size:25px;white-space:nowrap}
 .hhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px}
 .icbtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:22px;box-shadow:var(--sh);color:var(--ink)}
@@ -256,7 +280,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-1222a8";
+const APP_VERSION="2026.12.03-430061";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -422,7 +446,8 @@ function keypad(val,onv,opt){
   if(val!=null){const a=Math.abs(val);let w=Math.floor(a+1e-9),s=Math.round((a-w)*16);if(s===16){w++;s=0}st.whole=String(w);st.six=s;if(w===0&&s>0)st.whole=""}
   const disp=el("div",{class:"disp",role:"status","aria-live":"polite"});
   const value=()=>{if(st.whole===""&&st.six===0)return null;let v=(st.whole===""?0:+st.whole)+st.six/16;return st.neg?-v:v};
-  const fire=()=>{const v=value();disp.className="disp"+(v==null?" empty":"");disp.textContent=v==null?(opt.blank||"Tap the numbers"):frq(v);onv(v);fbtns.forEach((b,i)=>b.setAttribute("aria-pressed",String(i+1===st.six)));if(nb)nb.setAttribute("aria-pressed",String(st.neg))};
+  let fnone=null;
+  const fire=()=>{const v=value();disp.className="disp"+(v==null?" empty":"");disp.textContent=v==null?(opt.blank||"Tap the numbers"):frq(v);onv(v);fbtns.forEach((b,i)=>b.setAttribute("aria-pressed",String(i+1===st.six)));if(fnone)fnone.setAttribute("aria-pressed",String(st.six===0&&st.whole!==""));if(nb)nb.setAttribute("aria-pressed",String(st.neg))};
   const dig=d=>{if(st.whole.length>=3)return;st.whole=(st.whole==="0"?"":st.whole)+d;fire()};
   const back=()=>{if(st.six){st.six=0}else st.whole=st.whole.slice(0,-1);fire()};
   const kp=el("div",{class:"kp"});
@@ -431,7 +456,7 @@ function keypad(val,onv,opt){
   kp.append(nb||el("button",{type:"button",class:"alt",text:"Clear",onclick:()=>{st.whole="";st.six=0;st.neg=false;fire()}}),el("button",{type:"button",text:"0",onclick:()=>dig("0")}),el("button",{type:"button",class:"alt","aria-label":"Backspace",text:"⌫",onclick:back}));
   const FR=["1/16","1/8","3/16","1/4","5/16","3/8","7/16","1/2","9/16","5/8","11/16","3/4","13/16","7/8","15/16"];
   const fbtns=FR.map((t,i)=>el("button",{type:"button",text:t,"aria-pressed":"false",onclick:()=>{st.six=st.six===i+1?0:i+1;fire()}}));
-  const frg=el("div",{class:"fr"},fbtns,el("button",{type:"button",text:"0/16","aria-label":"No fraction",onclick:()=>{st.six=0;fire()}}));
+  fnone=el("button",{type:"button",class:"frnone",text:"None","aria-label":"No fraction","aria-pressed":"false",onclick:()=>{st.six=0;fire()}});const frg=el("div",{class:"fr"},fnone,fbtns);
   keyHandler=e=>{if(e.target&&e.target.tagName==="INPUT")return;if(/^\d$/.test(e.key)){dig(e.key);e.preventDefault()}else if(e.key==="Backspace"){back();e.preventDefault()}else if(e.key==="-"&&opt.signed){st.neg=!st.neg;fire()}};
   fire();
   return el("div",{style:"display:flex;flex-direction:column;gap:10px"},disp,el("div",{class:"lbl",text:"Inches"}),kp,el("div",{class:"lbl",text:"Plus a fraction"}),frg);
