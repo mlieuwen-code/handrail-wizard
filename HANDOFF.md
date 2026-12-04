@@ -1,6 +1,6 @@
 # Handrail Wizard — handoff
 
-Last updated: 2026-12-03 (version 2026.12.03-9b4afb)
+Last updated: 2026-12-04
 
 ## What it is
 A step-by-step phone app the Ridgeway Aluminum crew uses to measure stair handrails. It exports JSON for the **handrail builder generator**. It replaces the busier Handrail Field Sheet. No accounts and no server of its own.
@@ -115,6 +115,7 @@ The Crew Board job picker reads `BOARD_API` and offers "Select from Crew Board" 
   - number keypad: whole inches plus a fraction grid with "None" first, sized to fit a phone without scrolling (short phones hide the sketch and help line)
   - Codes button at the bottom
   - "No obstruction" is a button
+  - Base plate step: right after "How is the post mounted?" (top mount only, BP/CP end posts), a 3×3 top-down picker (`postSteps`, `plateCell`). Sets `plateAlong` (uphill/downhill, blank = centred) and `plateCross` (toward/away from the stair, blank = centred), the same fields as the Field Sheet. The stair side flips with LH/RH up. Mid posts are not asked in the wizard
   - LH + RH matching ("both")
   - photos
   - number warnings (`warnings`, `sanityRow`, `standoffWarn`)

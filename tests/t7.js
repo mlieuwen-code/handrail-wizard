@@ -6,6 +6,7 @@ click("Outside/Freehand");click("Right hand");click('2 1/8"');
 console.log(q());click("Coped post");
 console.log(q(),"|",[...w.document.querySelectorAll(".opt b")].map(b=>b.textContent).join(" "));click("Ground under nose");type("6");click("Next ›");   // CP->g
 click("Top mount");
+console.log(q());w.document.querySelector(".pcell[aria-label='Plate centred']").click();
 console.log(q());click("Bottom nose");type("7");click("Next ›");
 click("Top nose");type("100");click("Next ›");type("60");click("Next ›");
 console.log(q());click("Left turn");type("30");click("Not square");const inp=w.document.querySelector(".mini input");inp.value="135";inp.dispatchEvent(new w.Event("input"));click("Next ›");
