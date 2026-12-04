@@ -160,6 +160,9 @@ html[data-theme=sun] .q{font-weight:900}
 .pth .pdel{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:15px;border:0;background:rgba(0,0,0,.6);color:#fff;font-weight:800}
 .pth .pst{position:absolute;left:4px;bottom:4px;font:700 11px var(--f);color:#fff;background:rgba(0,0,0,.55);border-radius:8px;padding:2px 6px}.pth .pst:empty{display:none}
 .btn.padd{width:100%;background:var(--soft);border-color:transparent;box-shadow:none}
+.btn.noobs{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;background:var(--card);border:2px dashed var(--accent);color:var(--ink);box-shadow:none}
+.btn.noobs b{font-size:19px}.btn.noobs small{font-size:13px;color:var(--muted);font-weight:500}
+.btn.noobs.on{border-style:solid;background:color-mix(in srgb,var(--accent) 10%,var(--card))}
 .hhead h1{font-size:25px;white-space:nowrap}
 .hhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px}
 .icbtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:22px;box-shadow:var(--sh);color:var(--ink)}
@@ -252,7 +255,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-c9f35c";
+const APP_VERSION="2026.12.03-f651bd";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -801,7 +804,7 @@ function wizard(A,r){
   const body=el("div",{style:"display:flex;flex-direction:column;gap:12px"});A.append(body);
   const nextBar=el("div",{class:"next"});
   const nextBtn=el("button",{type:"button",class:"btn pri",text:view.ret?"Back to review":"Next ›",onclick:goNext});
-  const upd=()=>{const blank=st.type==="num"&&st.get()==null;nextBtn.textContent=view.ret?"Back to review":blank?(st.skip?"Leave blank ›":"Skip for now ›"):"Next ›";const wv=(st.warn&&st.warn())||(st.id==="standoff"?standoffWarn(r.standoff):null)||(st.type==="num"&&hl>=0?(derive(r),sanityRow(r.rows[hl])):null);const wb=$("wb");if(wb){wb.hidden=!wv;wb.textContent=wv||""}};
+  const upd=()=>{const blank=st.type==="num"&&st.get()==null;nextBtn.textContent=view.ret?"Back to review":blank?(st.skip?"Next ›":"Skip for now ›"):"Next ›";const wv=(st.warn&&st.warn())||(st.id==="standoff"?standoffWarn(r.standoff):null)||(st.type==="num"&&hl>=0?(derive(r),sanityRow(r.rows[hl])):null);const wb=$("wb");if(wb){wb.hidden=!wv;wb.textContent=wv||""}};
 
   if(st.type==="text"){
     const inp=el("input",{type:"text",value:st.get()||"",placeholder:st.id==="job"?"Search or type a job":st.ph,autocomplete:"off",oninput:e=>{st.set(e.target.value);save(r);if(st.id==="job")drawBoard()}});body.append(inp);
@@ -829,7 +832,8 @@ function wizard(A,r){
   }
   if(st.type==="num"){
     body.append(el("div",{id:"wb",class:"warn",hidden:true}));
-    body.append(keypad(st.get(),v=>{st.set(v);save(r);upd()},{signed:st.signed,blank:st.skip?"Blank = "+st.skip.toLowerCase():null}));
+    if(st.skip){const nb=el("button",{type:"button",class:"btn noobs"+(st.get()==null&&view.ret?" on":""),onclick:()=>{st.set(null);save(r);goNext()}},el("b",{text:st.skip.replace(/ \(blank\)$/,"")}),el("small",{text:"Leaves the distance blank"}));body.append(nb)}
+    body.append(keypad(st.get(),v=>{st.set(v);save(r);upd()},{signed:st.signed}));
     if(st.turn){const L=st.turn,D=defDir(r);const box=el("div",{class:"mini"});
       const draw=()=>{box.innerHTML="";const dir=L.dir||D;
         if(!st.fixedDir)box.append(el("div",{class:"row"},el("span",{class:"lbl",text:"Then it turns"}),seg([["lt","◀ Left (lt)"],["rt","Right (rt) ▶"]],dir,v=>{if(v===D)delete L.dir;else L.dir=v;save(r);render()})));
