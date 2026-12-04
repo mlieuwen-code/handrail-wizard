@@ -252,7 +252,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.03-5a06b0";
+const APP_VERSION="2026.12.03-c9f35c";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -337,7 +337,7 @@ function check(r){
 /* "that number looks wrong": soft warnings for likely typos (never block sending) */
 function sanityRow(x){if(!x)return null;const L=x.len;
   if(x.from==="g"&&x.to==="bn"){if(L!=null&&(L>10||L<3))return"Bottom tread height is "+frq(L)+". Most are 6\u20138\". Check it.";return null}
-  if(x.from==="bn"&&x.to==="tn"){if(L>0&&x.rise>0&&x.rise<L){const a=Math.asin(x.rise/L)*180/Math.PI;if(a<25||a>45)return"That flight works out to "+a.toFixed(0)+"\u00b0. Stairs are usually 30\u201338\u00b0. Check the n-n and rise."}
+  if(x.from==="bn"&&x.to==="tn"){if(L>0&&x.rise>0&&x.rise<L){const a=Math.asin(x.rise/L)*180/Math.PI;if(a>45)return"That flight works out to "+a.toFixed(0)+"\u00b0, steeper than a stair should be. Check the n-n and rise."}   // flat is fine: ramps
     if(L!=null&&L>400)return"n-n of "+frq(L)+" is over 33 ft. Check it.";return null}
   if(L==null)return null;
   if(isTurn(x.from)&&isTurn(x.to)&&L>24)return"Turn to turn is "+frq(L)+". It's usually the wall thickness (6\u201312\"). Check it.";
@@ -1009,6 +1009,6 @@ async function applyUpdate(){flushAll();lsSave();
 addEventListener("load",()=>setTimeout(()=>checkUpdate(false),1500));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate(false)});
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-window.__t={rails,steps,toV3,derive,normalize,check,blankW,payload,jobFiles,putPhoto,photosOf,sendPhotos,queuePhotos};
+window.__t={rails,steps,toV3,derive,normalize,check,warnings,blankW,payload,jobFiles,putPhoto,photosOf,sendPhotos,queuePhotos};
 })();
 </script></body></html>
