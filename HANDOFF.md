@@ -104,7 +104,7 @@ The Crew Board job picker reads `BOARD_API` and offers "Select from Crew Board" 
 ## UI map
 - **Home:**
   - greeting and date
-  - New Handrail card with stair art
+  - New Handrail card with faint stars
   - Jobs / Outbox / Sent number tiles
   - collapsible job cards with a progress bar, Send all, and stairs with Send
   - swipe left to delete, with Undo

@@ -191,9 +191,9 @@ html[data-theme=sun] .q{font-weight:900}
 .greet b{font:800 20px var(--f);letter-spacing:-.01em}.greet span{color:var(--muted);font-size:13px;font-weight:600}
 .btn.newrail{position:relative;overflow:hidden;min-height:132px}
 .btn.newrail>*:not(.heroart){position:relative;z-index:1}
-.newrail .heroart{position:absolute;right:-8px;bottom:-6px;width:118px;height:88px;color:#fff;pointer-events:none;opacity:.9}
-.newrail small{max-width:170px}
-.btn.newrail:active .heroart{transform:translateY(1px)}
+.newrail .heroart{position:absolute;inset:0;width:100%;height:100%;color:#fff;pointer-events:none;opacity:.9}
+.newrail small{max-width:none}
+.newrail .heroart{opacity:.75}
 .tabs .tile{flex-direction:column;gap:0;min-height:66px;padding:6px 4px}
 .tabs .tile .cnt{font:800 26px/1.05 var(--f);background:none;min-width:0;height:auto;padding:0;color:inherit}
 .tabs .tile .tl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
@@ -335,7 +335,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.10-4bb81a";
+const APP_VERSION="2026.12.10-c14084";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -682,7 +682,7 @@ function showCrash(e){keyHandler=null;const A=$("app");if(!A)return;A.innerHTML=
       el("button",{type:"button",class:"btn",text:"Copy backup of rails",onclick:()=>{try{navigator.clipboard.writeText(localStorage.getItem("handrailWizard.v1")||"{}")}catch(x){}}})),
     el("pre",{style:"white-space:pre-wrap;font-size:11px;color:var(--muted);max-height:180px;overflow:auto",text:msg})))}
 function render0(){keyHandler=null;const A=$("app");A.innerHTML="";if(view.mode==="wiz"&&rails[view.rail])wizard(A,rails[view.rail]);else{view.mode="home";home(A)}}
-const HERO_ART='<svg class="heroart" viewBox="0 0 160 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" opacity=".22"><path d="M10 112h30v-18h22v-18h22v-18h22v-18h22v-18h24"/></g><path d="M14 86L118 22h34" fill="none" stroke="#36a9e1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 86h10" stroke="#36a9e1" stroke-width="5" stroke-linecap="round"/><g fill="#f28c28"><path d="M138 4l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1z" opacity=".95"/><circle cx="122" cy="10" r="2"/><circle cx="154" cy="30" r="1.6"/></g></svg>';
+const HERO_ART='<svg class="heroart" viewBox="0 0 380 132" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="#fff" opacity=".5"><circle cx="250" cy="18" r="1.6"/><circle cx="290" cy="40" r="1.1"/><circle cx="330" cy="22" r="2.0"/><circle cx="310" cy="70" r="1.3"/><circle cx="352" cy="58" r="1.0"/><circle cx="270" cy="88" r="1.2"/><circle cx="340" cy="98" r="1.7"/><circle cx="228" cy="52" r="0.9"/><circle cx="372" cy="30" r="1.2"/><circle cx="300" cy="112" r="0.9"/><circle cx="205" cy="100" r="1.0"/><circle cx="360" cy="80" r="0.8"/><circle cx="245" cy="120" r="1.1"/><circle cx="185" cy="20" r="0.8"/><circle cx="318" cy="8" r="0.9"/></g><g fill="#fff"><path d="M282 57L283.96 62.04L289 64L283.96 65.96L282 71L280.04 65.96L275 64L280.04 62.04Z" opacity="0.55"/><path d="M345 35L346.4 38.6L350 40L346.4 41.4L345 45L343.6 41.4L340 40L343.6 38.6Z" opacity="0.45"/><path d="M238 87.5L239.26 90.74L242.5 92L239.26 93.26L238 96.5L236.74 93.26L233.5 92L236.74 90.74Z" opacity="0.4"/><path d="M362 108L363.12 110.88L366 112L363.12 113.12L362 116L360.88 113.12L358 112L360.88 110.88Z" opacity="0.35"/><path d="M214 26.5L214.98 29.02L217.5 30L214.98 30.98L214 33.5L213.02 30.98L210.5 30L213.02 29.02Z" opacity="0.35"/></g></svg>';
 const EMPTY_ART='<svg viewBox="0 0 160 110" width="150" aria-hidden="true"><path d="M10 102h30v-16h22v-16h22v-16h22v-16h22v-16h22" fill="none" stroke="var(--line)" stroke-width="4" stroke-linejoin="round"/><path d="M16 74L120 14h30" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 8"/><path d="M138 2l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1z" fill="#f28c28"/></svg>';
 function home(A){
   const all=Object.values(rails).filter(Boolean);
