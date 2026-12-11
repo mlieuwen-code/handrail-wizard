@@ -215,6 +215,33 @@ html[data-theme=sun] .q{font-weight:900}
 .pkey span{display:flex;align-items:center;gap:5px}.pkey i{display:inline-block}
 .k-post{width:10px;height:10px;border-radius:50%;background:var(--ink)}.k-rail{width:16px;height:4px;border-radius:2px;background:var(--blue)}
 .k-plate{width:12px;height:12px;border-radius:3px;border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.spill,.jpill{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;margin-right:6px;white-space:nowrap}
+.jpill{display:table;margin:5px 0 3px;font-size:13px;padding:3px 10px}
+.rl small .spill{display:table;margin:2px 0 3px}
+.s-none{background:var(--soft);color:var(--muted)}
+.s-wait{background:#fff1d6;color:#8a5a00}
+.s-sent{background:#dcf5e3;color:#146c32}
+.s-changed{background:#ffe6d2;color:#a3460a}
+.s-part{background:#e0efff;color:#1d5a95}
+
+html[data-theme=night] .s-wait,html[data-theme=hivis] .s-wait,html[data-theme=wizard] .s-wait{background:#4a3a14;color:#ffd98a}
+html[data-theme=night] .s-sent,html[data-theme=hivis] .s-sent,html[data-theme=wizard] .s-sent{background:#163f26;color:#9be3b3}
+html[data-theme=night] .s-changed,html[data-theme=hivis] .s-changed,html[data-theme=wizard] .s-changed{background:#4a2a14;color:#ffbf8f}
+.savedtag{float:right;font-size:11px;font-weight:800;color:var(--ok);letter-spacing:.02em;text-transform:none}
+.savedtag.flash{animation:svflash 1.2s ease}
+@keyframes svflash{0%{transform:scale(1.35);opacity:.3}40%{transform:scale(1.1);opacity:1}100%{transform:none}}
+.ssheet{position:fixed;inset:0;z-index:30;background:rgba(10,20,30,.45);display:flex;align-items:center;justify-content:center;padding:20px;animation:ssin .2s ease}
+.ssheet.out{opacity:0;transition:opacity .2s}
+@keyframes ssin{from{opacity:0}to{opacity:1}}
+.sbox{background:var(--card);color:var(--ink);border-radius:22px;padding:22px 20px 18px;width:min(100%,360px);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:sspop .25s cubic-bezier(.2,1.4,.4,1)}
+@keyframes sspop{from{transform:scale(.85)}to{transform:none}}
+.sicon{width:76px;height:76px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font:900 42px var(--f);color:#fff}
+.s-ok .sicon{background:var(--ok)}.s-wait .sicon{background:#e6a100}.s-bad .sicon{background:#c62828}
+.sbox h2{margin:0 0 8px;font:800 24px var(--f)}
+.sbox ul{list-style:none;margin:0 0 10px;padding:0;font-weight:800;font-size:16px}
+.sbox li{padding:3px 0}
+.sbox p{margin:0 0 14px;color:var(--muted);font-size:15px;line-height:1.35}
+.sbox .btn{width:100%;min-height:52px}
 .hhead h1{font-size:25px;white-space:nowrap}
 .hhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px}
 .icbtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:22px;box-shadow:var(--sh);color:var(--ink)}
@@ -308,7 +335,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.04-312553";
+const APP_VERSION="2026.12.10-4bb81a";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -628,7 +655,8 @@ const LS="handrailWizard.v1";
 function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||"{}");Object.values(o).forEach(r=>{if(r&&r.id)rails[r.id]=r})}catch(e){}}
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify(rails))}catch(e){}}
 const clean=r=>JSON.parse(JSON.stringify(r,(k,v)=>k.startsWith("_")?undefined:v));
-function save(r){derive(r);r.updatedAt=new Date().toISOString();if(me)r.updatedBy=me;lsSave();dirty[r.id]=true;setSt("saving…");clearTimeout(timers[r.id]);timers[r.id]=setTimeout(()=>flush(r.id),700)}
+let lastSaveAt=0;
+function save(r){lastSaveAt=Date.now();derive(r);r.updatedAt=new Date().toISOString();if(me)r.updatedBy=me;lsSave();dirty[r.id]=true;setSt("saving…");clearTimeout(timers[r.id]);timers[r.id]=setTimeout(()=>flush(r.id),700)}
 async function flush(id){clearTimeout(timers[id]);if(!dirty[id])return;
   if(!db||noWrite){setSt(db?"saved on this device only":"saved on this device");return}
   if(busy[id]){timers[id]=setTimeout(()=>flush(id),500);return}
@@ -686,11 +714,11 @@ function home(A){
       const kind=r.kind==="inout"?"Inside + outside":r.kind==="outside"?"Freehand":r.kind?"Inside":"";
       const hand=r.both?"LH + RH":r.hand==="LHU"?"LH up":r.hand==="RHU"?"RH up":"";
       const rb=el("button",{type:"button",class:"rl"},el("b",{text:r.name||"(no stair)"}),el("span",{class:"chip "+(iss.length?"no":"ok"),text:iss.length?iss.length+" to fix":"✓ Ready"}),
-        el("small",{text:[hand,kind,fl?fl+" flight"+(fl===1?"":"s"):""].filter(Boolean).join(" · ")||"Not started"}));
+        el("small",null,j==="(no job)"?null:(()=>{const s=stairStatus(r);return el("span",{class:"spill s-"+s.k,text:s.t})})(),el("span",{text:[hand,kind,fl?fl+" flight"+(fl===1?"":"s"):""].filter(Boolean).join(" · ")||"Not started"})));
       return el("div",{class:"railrow"},swipe(rb,()=>openRail(r),()=>delWithUndo(r)),j==="(no job)"?null:stairBtn(r,"btn sm stairsend","Send"))});
     const open=isOpen(j);
     const c=el("section",{class:"card job"+(open?" open":"")},
-      el("div",{class:"jobh",role:"button",tabindex:"0","aria-expanded":String(open),onclick:e=>{if(e.target.closest(".jobh .btn"))return;toggleOpen(j);render()}},el("span",{class:"chev",text:"›"}),el("div",{style:"flex:1;min-width:0"},el("h2",{text:j}),el("small",{class:"muted",text:tab==="sent"?"Sent "+sentWhen(j)+" · "+list.length+" rail"+(list.length===1?"":"s"):tab==="outbox"?"Waiting for signal · sends on its own":list.length+" rail"+(list.length===1?"":"s")+" · "+ready+" ready"})),
+      el("div",{class:"jobh",role:"button",tabindex:"0","aria-expanded":String(open),onclick:e=>{if(e.target.closest(".jobh .btn"))return;toggleOpen(j);render()}},el("span",{class:"chev",text:"›"}),el("div",{style:"flex:1;min-width:0"},el("h2",{text:j}),j==="(no job)"?null:(()=>{const s=jobStatus(j);return el("div",{class:"jpill s-"+s.k,text:s.t})})(),el("small",{class:"muted",text:list.length+" rail"+(list.length===1?"":"s")+" · "+ready+" ready"})),
         j==="(no job)"?null:sendBtn(j,"btn sm","Send all")),
       tab==="jobs"?el("div",{class:"jbar"+(ready===list.length?" done":"")},el("i",{style:"width:"+Math.round(100*ready/list.length)+"%"})):null,open?rows:null);
     A.append(c)});
@@ -843,7 +871,7 @@ async function sendPhotos(){if(!PHOTOS_OK||sendingPhotos||!getPin()||navigator.o
       if(res&&res.ok){p.queued=false;p.dirty=false;p.sentName=name;await putPhoto(p);n++}
       else if(res&&res.error==="bad pin"){setPin("");return}
       else setSt("office didn't take "+name+": "+(res&&res.error||"no reply"),"err")}
-    if(n){toastOk("✓ Sent "+n+" photo"+(n===1?"":"s")+" to the office");if(view.mode==="wiz")render()}}
+    if(n){justPhotos+=n;if(view.mode==="wiz")render()}}
   finally{sendingPhotos=false}}
 /* the Photos card on the review screen */
 function photoCard(r){const card=el("div",{class:"card photos"},el("div",{class:"row",style:"justify-content:space-between"},el("h3",{class:"ph3",text:"Photos"}),el("span",{class:"muted",style:"font-size:13px",text:"Sent with this stair"})));
@@ -870,7 +898,7 @@ function wizard(A,r){
   const doneN=S.filter(s=>s.done()).length;
   A.append(el("div",{class:"top"},el("button",{type:"button",class:"btn sm home","aria-label":"Start page",text:"⌂ Home",onclick:goHome}),el("button",{type:"button",class:"btn sm",text:"‹ Back",onclick:goBack}),el("div",{class:"prog","aria-label":"Progress"},el("i",{style:"width:"+Math.round(100*doneN/S.length)+"%"})),
     st.type==="review"?null:el("button",{type:"button",class:"btn sm",text:"Review",onclick:()=>jump("review")})));
-  const head=el("div",null,el("div",{class:"lbl"},st.type==="review"?null:el("span",{class:"stepno",text:"Step "+(view.i+1)}),(r.name?r.name+" · ":"")+st.sec));
+  const head=el("div",null,el("div",{class:"lbl"},st.type==="review"?null:el("span",{class:"stepno",text:"Step "+(view.i+1)}),(r.name?r.name+" · ":"")+st.sec,el("span",{class:"savedtag"+(Date.now()-lastSaveAt<1500?" flash":""),text:"✓ Saved"})));
   if(st.type==="review"){reviewView(A,r,S,head);return}
   derive(r);
   let hl=null;if(st.ref){hl=REFS.findIndex(x=>x===st.ref||(x&&st.ref&&x.pipe!=null&&x.pipe===st.ref.pipe&&x.f===st.ref.f))}
@@ -1016,7 +1044,22 @@ function askReplace(n,info,taken){return new Promise(res=>{if($("repsheet")){res
       el("button",{type:"button",class:"btn",text:"Save a new copy: “"+alt.replace(/\.json$/,"")+"”",onclick:()=>done({rename:alt})}),
       el("button",{type:"button",class:"btn ghost",text:"Don't send",onclick:()=>done("cancel")}))));
   document.body.append(sh)})}
-async function sendOut(){await sendJson();await sendPhotos()}
+let justSent=[],justPhotos=0,sheetFailed=[];
+async function sendOut(){justSent=[];justPhotos=0;sheetFailed=[];await sendJson();await sendPhotos();
+  if(justSent.length||justPhotos)sendSheet("ok",justSent,justPhotos);
+  else if(sheetFailed.length)sendSheet("bad",sheetFailed)}
+/* big, plain confirmation after a send: green = at the office, amber = kept on the phone, red = office refused */
+function sendSheet(kind,names,photos){document.querySelectorAll(".ssheet").forEach(x=>x.remove());names=names||[];
+  const nice=n=>n.replace(/\.json$/,"");
+  const title=kind==="ok"?"Sent to the office":kind==="wait"?"Saved on this phone":"Not sent";
+  const icon=kind==="ok"?"✓":kind==="wait"?"⏳":"!";
+  const lines=kind==="ok"?names.map(n=>el("li",{text:nice(n)})).concat(photos?[el("li",{text:photos+" photo"+(photos===1?"":"s")})]:[]):names.map(n=>el("li",{text:nice(n)}));
+  const msg=kind==="ok"?"It's in Railings › JSON Files on the shared drive.":kind==="wait"?"No signal right now. It's in the Outbox and will send by itself when you have signal. Nothing is lost.":"The office didn't take it. It's still in the Outbox and will try again. If this keeps happening, check the PIN in Settings.";
+  const close=()=>{d.classList.add("out");setTimeout(()=>d.remove(),200)};
+  const d=el("div",{class:"ssheet s-"+kind,role:"alertdialog","aria-label":title,onclick:e=>{if(e.target===d)close()}},
+    el("div",{class:"sbox"},el("div",{class:"sicon",text:icon}),el("h2",{text:title}),lines.length?el("ul",null,lines):null,el("p",{text:msg}),
+      el("button",{type:"button",class:"btn pri",text:"OK",onclick:close})));
+  document.body.append(d);if(kind==="ok")setTimeout(()=>{if(d.isConnected)close()},6000)}
 async function sendJson(){if(sending)return;const ob0=obGet();if(!Object.keys(ob0).length||!getPin()||!navigator.onLine)return;
   sending=true;try{
   let list;try{list=await listOffice()}catch(e){setSt("no signal: "+Object.keys(ob0).length+" file(s) waiting to send","err");return}
@@ -1033,10 +1076,10 @@ async function sendJson(){if(sending)return;const ob0=obGet();if(!Object.keys(ob
       else{okr[n]=1;lss(OKR,okr)}}
     try{const res=await postJson(n,json);
       if(res&&res.ok){const o=obGet();if(o[n]===json){delete o[n];obSet(o)}const al=lsj(ALIAS),orig=al[n]||n;delete al[n];lss(ALIAS,al);const k=lsj(OKR);delete k[n];lss(OKR,k);
-        markSent(orig,json);taken.add(n);setSt("sent "+n+" to the office");toastOk("✓ Sent "+n.replace(/\.json$/,"")+" to the office");
+        markSent(orig,json);taken.add(n);setSt("sent "+n+" to the office");justSent.push(n);
         if(view.mode==="home"||(view.mode==="wiz"&&steps(rails[view.rail])[view.i].type==="review"))render()}
       else if(res&&res.error==="bad pin"){setPin("");askPin("That PIN didn't work. Check it and try again.",sendOut);return}
-      else{setSt("office didn't take "+n+": "+(res&&res.error||"no reply")+" (other files still sending)","err");continue}}
+      else{setSt("office didn't take "+n+": "+(res&&res.error||"no reply")+" (other files still sending)","err");sheetFailed.push(n);continue}}
     catch(e){setSt("no signal: "+Object.keys(obGet()).length+" file(s) waiting to send","err");return}}
   }finally{sending=false}}
 const SENT="handrailWizard.sent";
@@ -1048,7 +1091,11 @@ function jobFiles(job){const rs=Object.values(rails).filter(r=>r&&(r.job||"").tr
     return{id:r.id,name:cleanName(job)+" ("+st+").json",json:JSON.stringify({format:"handrail-capture",version:3,rails:toV3(r)},null,1)}})}
 /* the whole job in one file, named after the job: "Astoria.json" */
 function jobFile(job){return{name:cleanName(job)+".json",json:JSON.stringify(payload(job),null,1)}}
-function markSent(name,json){try{const o=JSON.parse(localStorage.getItem(SENT)||"{}");o[name]={h:hashStr(json),at:Date.now()};localStorage.setItem(SENT,JSON.stringify(o))}catch(e){}}
+function markSent(name,json){try{const o=JSON.parse(localStorage.getItem(SENT)||"{}"),at=Date.now();o[name]={h:hashStr(json),at};
+  // a whole-job file: also note each stair as it was, so a later edit shows on just that stair
+  try{const jobs=[...new Set(Object.values(rails).filter(Boolean).map(r=>(r.job||"").trim()).filter(Boolean))];
+    jobs.forEach(j=>{const jf=jobFile(j);if(jf.name===name&&jf.json===json)jobFiles(j).forEach(f=>{o["~"+f.name]={h:hashStr(f.json),at}})})}catch(e){}
+  localStorage.setItem(SENT,JSON.stringify(o))}catch(e){}}
 function sentRec(){try{return JSON.parse(localStorage.getItem(SENT)||"{}")}catch(e){return{}}}
 function sentWhen(job){const rec=sentRec(),t=Math.max(0,...jobFiles(job).concat([jobFile(job)]).map(f=>(rec[f.name]&&rec[f.name].at)||0));return t?new Date(t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):""}
 function fileSent(f,rec){const o=rec[f.name];return!!(o&&o.h===hashStr(f.json))}
@@ -1057,7 +1104,23 @@ function sendState(job){const fs=jobFiles(job);if(!fs.length)return"";const ob=o
   return fileSent(jf,rec)||fs.every(f=>fileSent(f,rec))?"sent":""}
 /* one stair: sent on its own, or as part of the current whole-job file */
 function stairState(r){const job=(r.job||"").trim();if(!job)return"";const f=jobFiles(job).find(x=>x.id===r.id);if(!f)return"";const ob=obGet(),rec=sentRec(),jf=jobFile(job);
-  if(ob[f.name]===f.json||ob[jf.name]===jf.json)return"wait";return fileSent(f,rec)||fileSent(jf,rec)?"sent":""}
+  if(ob[f.name]===f.json||ob[jf.name]===jf.json)return"wait";return fileSent(f,rec)||fileSent(jf,rec)||fileSent({name:"~"+f.name,json:f.json},rec)?"sent":""}
+/* plain status for a job or stair: none / wait / sent / changed (sent before, edited since) */
+function whenTxt(t){return t?new Date(t).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):""}
+function jobStatus(job){const st=sendState(job);if(st==="wait")return{k:"wait",t:"⏳ Waiting for signal"};
+  if(st==="sent")return{k:"sent",t:"✓ Sent to office · "+sentWhen(job)};
+  const ss=Object.values(rails).filter(r=>r&&(r.job||"").trim()===job).map(stairStatus),n=ss.length,c=k=>ss.filter(x=>x.k===k).length;
+  if(c("wait"))return{k:"wait",t:"⏳ "+c("wait")+" waiting for signal"};
+  if(c("changed"))return{k:"changed",t:"✎ "+(c("changed")===1?"1 stair":c("changed")+" stairs")+" changed since sent"};
+  if(c("sent"))return{k:"part",t:"◐ "+c("sent")+" of "+n+" stairs sent"};
+  return{k:"none",t:"Saved on phone · not sent yet"}}
+function stairStatus(r){const job=(r.job||"").trim();if(!job)return{k:"none",t:"Saved on phone"};const st=stairState(r);
+  if(st==="wait")return{k:"wait",t:"⏳ Waiting to send"};
+  const rec=sentRec(),f=jobFiles(job).find(x=>x.id===r.id),jf=jobFile(job);if(!f)return{k:"none",t:"Not sent yet"};
+  const recs=[[f.name,f.json],["~"+f.name,f.json],[jf.name,jf.json]].map(([n,j])=>rec[n]&&rec[n].h===hashStr(j)?rec[n].at:0);
+  if(st==="sent"){const t=Math.max(...recs);return{k:"sent",t:"✓ Sent"+(t?" "+whenTxt(t):"")}}
+  if(rec[f.name]||rec["~"+f.name])return{k:"changed",t:"✎ Changed since sent"};
+  return{k:"none",t:"Not sent yet"}}
 function sendBtn(job,cls,label){const st=sendState(job);
   return el("button",{type:"button",class:cls+(st==="sent"?" sent":st==="wait"?" wait":" pri"),text:st==="sent"?"✓ Sent all":st==="wait"?"Waiting for signal…":label,onclick:()=>exportJob(job)})}
 function stairBtn(r,cls,label){const st=stairState(r);
@@ -1067,7 +1130,7 @@ async function queueSend(files,label,bad){
   const ob=obGet(),k=lsj(OKR);files.forEach(f=>{ob[f.name]=f.json;delete k[f.name]});obSet(ob);lss(OKR,k);
   if(bad)setSt(bad+" rail(s) still have issues, sending anyway…","err");else setSt("sending "+label+"…");
   if(!getPin()){askPin(null,sendOut);return}
-  if(!navigator.onLine){setSt("no signal: will send when back online","err");render();return}
+  if(!navigator.onLine){setSt("no signal: will send when back online","err");render();sendSheet("wait",files.map(f=>f.name));return}
   await sendOut()}
 /* Send all: the whole job together in one JSON file */
 async function exportJob(job){await queuePhotos(Object.values(rails).filter(r=>r&&(r.job||"").trim()===job).map(r=>r.id));const bad=Object.values(rails).filter(r=>r&&(r.job||"").trim()===job&&check(r).length).length;

@@ -1,6 +1,6 @@
 # Handrail Wizard — handoff
 
-Last updated: 2026-12-04
+Last updated: 2026-12-10
 
 ## What it is
 A step-by-step phone app the Ridgeway Aluminum crew uses to measure stair handrails. It exports JSON for the **handrail builder generator**. It replaces the busier Handrail Field Sheet. No accounts and no server of its own.
@@ -94,6 +94,8 @@ Offline behaviour:
 - With no signal, a send goes into the **Outbox** and goes out by itself later.
 - One refused file doesn't block the rest.
 - Sent jobs move to the **Sent** tab. If a sent rail is edited, its job returns to Jobs.
+- Status labels (`jobStatus`, `stairStatus`) on every job and stair: Not sent yet / ◐ X of Y stairs sent / ⏳ Waiting for signal / ✓ Sent + time / ✎ Changed since sent. When a whole-job file is sent, `markSent` also records each stair as `~Job (Stair).json`, so an edit shows on just that stair.
+- After a send, `sendSheet` shows a big window: green "Sent to the office" (closes by itself after 6 s), amber "Saved on this phone" with no signal, red "Not sent" if the office refused it. Wizard screens show a "✓ Saved" tag that flashes after each answer.
 
 The server side (`savejson`, `jsonlist`, `savephoto`) is in **Code.gs inside the private repo `rail-measure-source` (build.py)**, currently deployed as v22. Keep the PIN out of this public repo. The tests use a dummy PIN, `0000`.
 
