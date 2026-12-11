@@ -227,21 +227,19 @@ html[data-theme=sun] .q{font-weight:900}
 html[data-theme=night] .s-wait,html[data-theme=hivis] .s-wait,html[data-theme=wizard] .s-wait{background:#4a3a14;color:#ffd98a}
 html[data-theme=night] .s-sent,html[data-theme=hivis] .s-sent,html[data-theme=wizard] .s-sent{background:#163f26;color:#9be3b3}
 html[data-theme=night] .s-changed,html[data-theme=hivis] .s-changed,html[data-theme=wizard] .s-changed{background:#4a2a14;color:#ffbf8f}
-.savedtag{float:right;font-size:11px;font-weight:800;color:var(--ok);letter-spacing:.02em;text-transform:none}
+.savedtag{float:right;font-size:11px;font-weight:800;letter-spacing:.01em;text-transform:none;border-radius:999px;padding:2px 9px;margin-top:-2px}
+.savedtag.unsent{background:#FCEFD2;color:#7A4A00}.savedtag.sent{background:#1E7A3C;color:#fff}.savedtag.wait{background:#B86E00;color:#fff}
+html[data-theme=night] .savedtag.unsent,html[data-theme=hivis] .savedtag.unsent,html[data-theme=wizard] .savedtag.unsent{background:#4A3410;color:#FFD88A}
 .savedtag.flash{animation:svflash 1.2s ease}
 @keyframes svflash{0%{transform:scale(1.35);opacity:.3}40%{transform:scale(1.1);opacity:1}100%{transform:none}}
-.ssheet{position:fixed;inset:0;z-index:30;background:rgba(10,20,30,.45);display:flex;align-items:center;justify-content:center;padding:20px;animation:ssin .2s ease}
-.ssheet.out{opacity:0;transition:opacity .2s}
-@keyframes ssin{from{opacity:0}to{opacity:1}}
-.sbox{background:var(--card);color:var(--ink);border-radius:22px;padding:22px 20px 18px;width:min(100%,360px);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:sspop .25s cubic-bezier(.2,1.4,.4,1)}
-@keyframes sspop{from{transform:scale(.85)}to{transform:none}}
-.sicon{width:76px;height:76px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font:900 42px var(--f);color:#fff}
-.s-ok .sicon{background:var(--ok)}.s-wait .sicon{background:#e6a100}.s-bad .sicon{background:#c62828}
-.sbox h2{margin:0 0 8px;font:800 24px var(--f)}
-.sbox ul{list-style:none;margin:0 0 10px;padding:0;font-weight:800;font-size:16px}
-.sbox li{padding:3px 0}
-.sbox p{margin:0 0 14px;color:var(--muted);font-size:15px;line-height:1.35}
-.sbox .btn{width:100%;min-height:52px}
+.senddone{position:fixed;inset:0;z-index:4000;display:flex;align-items:center;justify-content:center;padding:20px;color:#fff;text-align:center;animation:sdin .18s ease-out}
+.senddone[hidden]{display:none}.senddone.sent{background:#1E7A3C}.senddone.wait{background:#B86E00}.senddone.fail{background:#B3261E}
+.sdbox{max-width:640px;width:100%;max-height:100%;overflow:auto}.sdicon svg{display:block;margin:0 auto 6px}
+.sdtitle{font-size:clamp(38px,8vw,64px);font-weight:900;line-height:1.05;text-transform:uppercase;letter-spacing:.01em}
+.sdwhere{font-size:20px;font-weight:800;margin-top:10px;opacity:.95}.sdfiles{list-style:none;margin:18px 0 0;padding:0;font-size:22px;font-weight:800}.sdfiles li{background:rgba(255,255,255,.16);border-radius:14px;padding:10px 14px;margin:8px 0;word-break:break-word}
+.sdnote{font-size:18px;font-weight:700;line-height:1.4;margin-top:16px}.sdbtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+.sdbtns .btn{min-height:68px;min-width:180px;font-size:24px;font-weight:900;background:rgba(255,255,255,.18)!important;color:#fff!important;border:2px solid rgba(255,255,255,.7)!important;border-radius:16px}.sdbtns .btn.pri{background:#fff!important;color:#0F1E2C!important;border-color:#fff!important}
+@keyframes sdin{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.senddone{animation:none}}
 .hhead h1{font-size:25px;white-space:nowrap}
 .hhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px}
 .icbtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:22px;box-shadow:var(--sh);color:var(--ink)}
@@ -335,7 +333,7 @@ details.card summary{font-weight:700;cursor:pointer}
 <div class="wrap" id="app"></div>
 <script>
 (function(){"use strict";
-const APP_VERSION="2026.12.10-c14084";
+const APP_VERSION="2026.12.10-2ab833";
 const $=id=>document.getElementById(id);
 const el=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const[x,y]of Object.entries(a)){if(x==="class")e.className=y;else if(x==="text")e.textContent=y;else if(x==="html")e.innerHTML=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==undefined&&y!==null&&y!==false)e.setAttribute(x,y===true?"":y)}k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c))});return e};
 const ENDS=["WR","BP","CP","O"],isEnd=c=>ENDS.includes(c),isTurn=c=>c==="rt"||c==="lt";
@@ -898,7 +896,8 @@ function wizard(A,r){
   const doneN=S.filter(s=>s.done()).length;
   A.append(el("div",{class:"top"},el("button",{type:"button",class:"btn sm home","aria-label":"Start page",text:"⌂ Home",onclick:goHome}),el("button",{type:"button",class:"btn sm",text:"‹ Back",onclick:goBack}),el("div",{class:"prog","aria-label":"Progress"},el("i",{style:"width:"+Math.round(100*doneN/S.length)+"%"})),
     st.type==="review"?null:el("button",{type:"button",class:"btn sm",text:"Review",onclick:()=>jump("review")})));
-  const head=el("div",null,el("div",{class:"lbl"},st.type==="review"?null:el("span",{class:"stepno",text:"Step "+(view.i+1)}),(r.name?r.name+" · ":"")+st.sec,el("span",{class:"savedtag"+(Date.now()-lastSaveAt<1500?" flash":""),text:"✓ Saved"})));
+  const head=el("div",null,el("div",{class:"lbl"},st.type==="review"?null:el("span",{class:"stepno",text:"Step "+(view.i+1)}),(r.name?r.name+" · ":"")+st.sec,(()=>{const ss=stairStatus(r),sent=ss.k==="sent",wt=ss.k==="wait";
+      return el("span",{class:"savedtag "+(sent?"sent":wt?"wait":"unsent")+(Date.now()-lastSaveAt<1500?" flash":""),text:sent?ss.t.replace("✓ Sent","✓ Sent to the office ·"):wt?"Not sent yet · waiting for signal":"Saved on this phone · not sent"})})()));
   if(st.type==="review"){reviewView(A,r,S,head);return}
   derive(r);
   let hl=null;if(st.ref){hl=REFS.findIndex(x=>x===st.ref||(x&&st.ref&&x.pipe!=null&&x.pipe===st.ref.pipe&&x.f===st.ref.f))}
@@ -1048,18 +1047,23 @@ let justSent=[],justPhotos=0,sheetFailed=[];
 async function sendOut(){justSent=[];justPhotos=0;sheetFailed=[];await sendJson();await sendPhotos();
   if(justSent.length||justPhotos)sendSheet("ok",justSent,justPhotos);
   else if(sheetFailed.length)sendSheet("bad",sheetFailed)}
-/* big, plain confirmation after a send: green = at the office, amber = kept on the phone, red = office refused */
-function sendSheet(kind,names,photos){document.querySelectorAll(".ssheet").forEach(x=>x.remove());names=names||[];
-  const nice=n=>n.replace(/\.json$/,"");
-  const title=kind==="ok"?"Sent to the office":kind==="wait"?"Saved on this phone":"Not sent";
-  const icon=kind==="ok"?"✓":kind==="wait"?"⏳":"!";
-  const lines=kind==="ok"?names.map(n=>el("li",{text:nice(n)})).concat(photos?[el("li",{text:photos+" photo"+(photos===1?"":"s")})]:[]):names.map(n=>el("li",{text:nice(n)}));
-  const msg=kind==="ok"?"It's in Railings › JSON Files on the shared drive.":kind==="wait"?"No signal right now. It's in the Outbox and will send by itself when you have signal. Nothing is lost.":"The office didn't take it. It's still in the Outbox and will try again. If this keeps happening, check the PIN in Settings.";
-  const close=()=>{d.classList.add("out");setTimeout(()=>d.remove(),200)};
-  const d=el("div",{class:"ssheet s-"+kind,role:"alertdialog","aria-label":title,onclick:e=>{if(e.target===d)close()}},
-    el("div",{class:"sbox"},el("div",{class:"sicon",text:icon}),el("h2",{text:title}),lines.length?el("ul",null,lines):null,el("p",{text:msg}),
-      el("button",{type:"button",class:"btn pri",text:"OK",onclick:close})));
-  document.body.append(d);if(kind==="ok")setTimeout(()=>{if(d.isConnected)close()},6000)}
+/* "did it go to the office?" — the same full-screen card as Rail Measure (sendCard there): green sent, amber not sent yet, red not saved */
+const SEND_ICON={sent:'<path d="M20 6 9 17l-5-5"/>',wait:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',fail:'<path d="M18 6 6 18M6 6l12 12"/>'};
+const nowTime=()=>new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+function sendSheet(kind,names,photos){names=(names||[]).map(n=>n.replace(/\.json$/,""));
+  const k=kind==="ok"?"sent":kind==="bad"?"fail":"wait";
+  const title=k==="sent"?"Sent to the office":k==="wait"?"Not sent yet":"Not saved";
+  const where=k==="sent"?"In the Railings › JSON Files folder in Drive · "+nowTime():k==="wait"?"Saved on this phone only":"Nothing went to the office for "+(names.length===1?"this file":"these files");
+  const files=names.concat(k==="sent"&&photos?[photos+" photo"+(photos===1?"":"s")]:[]);
+  const note=k==="sent"?"":k==="wait"?"No signal right now. "+(names.length===1?"It is":"They are")+" safe on this phone and "+(names.length===1?"goes":"go")+" to the office by itself once you have signal. Keep the app open, or open it again when you have signal.":"The office didn't take it. It is still on this phone and tries again by itself. If this keeps happening, check the crew PIN in Settings.";
+  let d=$("sendDone");if(!d){d=el("div",{id:"sendDone",role:"alertdialog","aria-modal":"true"});document.body.append(d);
+    d.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button");if(!b)return;d.hidden=true;if(b.id==="sdOutbox"){goHome();view.tab="outbox";render()}})}
+  d.className="senddone "+k;d.innerHTML="";
+  const ic=el("div",{class:"sdicon"});ic.innerHTML='<svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SEND_ICON[k]+'</svg>';
+  d.append(el("div",{class:"sdbox"},ic,el("div",{class:"sdtitle",text:title}),el("div",{class:"sdwhere",text:where}),
+    files.length?el("ul",{class:"sdfiles"},files.map(f=>el("li",{text:f}))):null,note?el("div",{class:"sdnote",text:note}):null,
+    el("div",{class:"sdbtns"},k==="wait"?el("button",{type:"button",class:"btn",id:"sdOutbox",text:"See the outbox"}):null,el("button",{type:"button",class:"btn pri",id:"sdOk",text:"OK"}))));
+  d.hidden=false;try{document.activeElement&&document.activeElement.blur&&document.activeElement.blur();$("sdOk").focus()}catch(e){}}
 async function sendJson(){if(sending)return;const ob0=obGet();if(!Object.keys(ob0).length||!getPin()||!navigator.onLine)return;
   sending=true;try{
   let list;try{list=await listOffice()}catch(e){setSt("no signal: "+Object.keys(ob0).length+" file(s) waiting to send","err");return}
@@ -1107,15 +1111,15 @@ function stairState(r){const job=(r.job||"").trim();if(!job)return"";const f=job
   if(ob[f.name]===f.json||ob[jf.name]===jf.json)return"wait";return fileSent(f,rec)||fileSent(jf,rec)||fileSent({name:"~"+f.name,json:f.json},rec)?"sent":""}
 /* plain status for a job or stair: none / wait / sent / changed (sent before, edited since) */
 function whenTxt(t){return t?new Date(t).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):""}
-function jobStatus(job){const st=sendState(job);if(st==="wait")return{k:"wait",t:"⏳ Waiting for signal"};
+function jobStatus(job){const st=sendState(job);if(st==="wait")return{k:"wait",t:"⏳ Not sent yet · waiting for signal"};
   if(st==="sent")return{k:"sent",t:"✓ Sent to office · "+sentWhen(job)};
   const ss=Object.values(rails).filter(r=>r&&(r.job||"").trim()===job).map(stairStatus),n=ss.length,c=k=>ss.filter(x=>x.k===k).length;
   if(c("wait"))return{k:"wait",t:"⏳ "+c("wait")+" waiting for signal"};
   if(c("changed"))return{k:"changed",t:"✎ "+(c("changed")===1?"1 stair":c("changed")+" stairs")+" changed since sent"};
   if(c("sent"))return{k:"part",t:"◐ "+c("sent")+" of "+n+" stairs sent"};
-  return{k:"none",t:"Saved on phone · not sent yet"}}
+  return{k:"none",t:"Saved on this phone · not sent"}}
 function stairStatus(r){const job=(r.job||"").trim();if(!job)return{k:"none",t:"Saved on phone"};const st=stairState(r);
-  if(st==="wait")return{k:"wait",t:"⏳ Waiting to send"};
+  if(st==="wait")return{k:"wait",t:"⏳ Not sent yet · waiting for signal"};
   const rec=sentRec(),f=jobFiles(job).find(x=>x.id===r.id),jf=jobFile(job);if(!f)return{k:"none",t:"Not sent yet"};
   const recs=[[f.name,f.json],["~"+f.name,f.json],[jf.name,jf.json]].map(([n,j])=>rec[n]&&rec[n].h===hashStr(j)?rec[n].at:0);
   if(st==="sent"){const t=Math.max(...recs);return{k:"sent",t:"✓ Sent"+(t?" "+whenTxt(t):"")}}

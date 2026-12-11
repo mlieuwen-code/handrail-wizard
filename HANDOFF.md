@@ -95,7 +95,7 @@ Offline behaviour:
 - One refused file doesn't block the rest.
 - Sent jobs move to the **Sent** tab. If a sent rail is edited, its job returns to Jobs.
 - Status labels (`jobStatus`, `stairStatus`) on every job and stair: Not sent yet / ◐ X of Y stairs sent / ⏳ Waiting for signal / ✓ Sent + time / ✎ Changed since sent. When a whole-job file is sent, `markSent` also records each stair as `~Job (Stair).json`, so an edit shows on just that stair.
-- After a send, `sendSheet` shows a big window: green "Sent to the office" (closes by itself after 6 s), amber "Saved on this phone" with no signal, red "Not sent" if the office refused it. Wizard screens show a "✓ Saved" tag that flashes after each answer.
+- After a send, `sendSheet` shows the **same full-screen card as Rail Measure** (`sendCard` in rail-measure-source live/app.js; same colours, icons, CSS and wording): green "Sent to the office" + where + time, amber "Not sent yet · Saved on this phone only" with "See the outbox", red "Not saved". It stays until OK. The wizard step line has a pill with the same words as Rail Measure's header pill: "Saved on this phone · not sent" (amber tint), "✓ Sent to the office · time" (green), "Not sent yet · waiting for signal" (amber). **Keep the two apps in step: change one, change the other.**
 
 The server side (`savejson`, `jsonlist`, `savephoto`) is in **Code.gs inside the private repo `rail-measure-source` (build.py)**, currently deployed as v22. Keep the PIN out of this public repo. The tests use a dummy PIN, `0000`.
 

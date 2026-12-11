@@ -17,5 +17,5 @@ setTimeout(async()=>{
  online=false;w.document.querySelector(".jobh .btn").click();await wait(200);console.log("offline posts:",posts.length,"| r2 photo queued:",(await T().photosOf("r2"))[0].queued);
  online=true;w.dispatchEvent(new w.Event("online"));await wait(400);console.log("back online:",posts.join(", "));
  w.document.querySelector("button.rl")&&0;
- console.log("sheet:",[...w.document.querySelectorAll(".ssheet .sbox")].map(t=>t.textContent).join(" | "));
+ console.log("sheet:",[...w.document.querySelectorAll("#sendDone")].map(t=>t.textContent).join(" | "));
 },400);
